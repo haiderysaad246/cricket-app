@@ -1,0 +1,933 @@
+TURFZY TOURNAMENT — FULL MATCH RECORDS
+Tournament: Turfzy
+Tournament ID: 6b0ad5f7172158d6f43cf82a
+Scheduled overs: 4
+Configured fixture capacity: 23
+Matches included: 7
+Stored ball and match events: 433
+Source: saved match documents. Delivery commentary and the illegal-ball * marker follow the Full Records display.
+
+Match 1
+Match ID: 6b0adc6138fb04c9549c70eb
+Stage: fixture
+Status: completed
+Stored events: 69
+Teams: Anas (team1) vs Ashir (team2)
+Team IDs: team1 6b0ad5e5172158d6f43cf829; team2 6b0ad59e172158d6f43cf828
+Ashir bats first · 4 overs a side
+
+Ashir — 1st innings
+
+Over 1
+1. 1.1 Ashir hits 1 run by running and gave strike to Mohammed Ali
+2. 1.2* Mohsin bowls a wide
+3. 1.2 Mohammed Ali hits 1 run by running and gave strike to Ashir
+4. 1.3 Ashir hits 1 run by running and gave strike to Mohammed Ali
+5. 1.4 Mohammed Ali hits 1 run by running and gave strike to Ashir
+6. 1.5* Mohsin bowls 2 wides
+7. 1.5 Ashir hits four to Mohsin
+8. 1.6* Mohsin bowls a wide
+9. 1.6 Ashir hits six to Mohsin
+
+Over 2
+1. 2.1 Mohammed Ali bowled by Anas Haidery
+2. 2.2 Umair Haidery hits a shot and caught by Abdullah Haidery and Anas Haidery got a wicket
+3. 2.3 Hamza(Faiz) hits 1 run by running and gave strike to Ashir
+4. 2.4* Anas Haidery bowls a wide
+5. 2.4 Ashir hits 1 run by running and gave strike to Hamza(Faiz)
+6. 2.5 Hamza(Faiz) hits 1 run by running and gave strike to Ashir
+7. 2.6 Anas Haidery bowled a dot ball to Ashir
+
+Over 3
+1. 3.1 Hamza(Faiz) hits a shot and caught by Altamash Khan and Altamash Khan got a wicket
+2. 3.2 Shoeb sb hits six to Altamash Khan
+3. 3.3 Shoeb sb hits six to Altamash Khan
+4. 3.4 Shoeb sb hits six to Altamash Khan
+5. 3.5 Shoeb sb hits six to Altamash Khan
+6. 3.6 Shoeb sb hits six to Altamash Khan
+
+Over 4
+1. 4.1 Ashir hits six to Abdullah Haidery
+2. 4.2* Abdullah Haidery bowls a wide
+3. 4.2 Ashir hits 1 run by running and gave strike to Shoeb sb
+4. 4.3 Shoeb sb hits four to Abdullah Haidery
+5. 4.4 Abdullah Haidery bowled a dot ball to Shoeb sb
+6. 4.5* Abdullah Haidery bowls a wide
+7. 4.5 Shoeb sb hits six to Abdullah Haidery
+8. 4.6 Shoeb sb was run out by Abdullah Haidery while they were running for a run
+
+Innings total: Ashir 72/4 after 4.0 overs (24 legal balls).
+Extras recorded: 7 wide runs; 0 no-balls.
+Batting scorecard:
+- 3. Umair Haidery: 0 runs, 1 balls, 0 fours, 0 sixes, 0 dots — c Abdullah Haidery b Anas Haidery
+- 1. Ashir: 20 runs, 8 balls, 1 fours, 2 sixes, 1 dots — not out
+- 5. Shoeb sb: 41 runs, 9 balls, 1 fours, 6 sixes, 1 dots — Run Out (Abdullah Haidery)
+- 4. Awez Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 2. Mohammed Ali: 2 runs, 3 balls, 0 fours, 0 sixes, 0 dots — Bowled b Anas Haidery
+- 4. Hamza(Faiz): 2 runs, 3 balls, 0 fours, 0 sixes, 0 dots — c Altamash Khan b Altamash Khan
+- 7. Abideen: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+Bowling scorecard:
+- Anas Haidery: 1.0 overs, 0 maidens, 4 runs, 2 wickets, 1 dots, 1 wide runs, 0 no-balls
+- Mohsin: 1.0 overs, 0 maidens, 18 runs, 0 wickets, 0 dots, 4 wide runs, 0 no-balls
+- Faraz: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abdullah Haidery: 1.0 overs, 0 maidens, 20 runs, 0 wickets, 1 dots, 2 wide runs, 0 no-balls
+- Saad Haidery: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Altamash Khan: 1.0 overs, 0 maidens, 30 runs, 1 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Zaid Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Anas — 2nd innings
+
+Over 1
+1. 1.1 Mohsin hits six to Awez Ansari
+2. 1.2 Mohsin hits four to Awez Ansari
+3. 1.3* Awez Ansari bowls 2 wides
+4. 1.3 Mohsin hits six to Awez Ansari
+5. 1.4 Mohsin hits 2 runs by running and keep the strike
+6. 1.5 Mohsin hits 1 run by running and gave strike to Faraz
+7. 1.6 Faraz hits six to Awez Ansari
+
+Over 2
+1. 2.1* Ashir bowls 3 wides
+2. 2.1 Mohsin hits 1 run by running and gave strike to Faraz
+3. 2.2* Ashir bowls a wide
+4. 2.2 Ashir bowled a dot ball to Faraz
+5. 2.3 Faraz hits 1 run by running and gave strike to Mohsin
+6. 2.4* Ashir bowls a dot with no ball
+7. 2.4 Mohsin hits six to Ashir
+8. 2.5 Mohsin hits 1 run by running and gave strike to Faraz
+9. 2.6 Faraz hits 1 run by running and gave strike to Mohsin
+
+Over 3
+1. 3.1 Faraz hits 1 run by running and gave strike to Mohsin
+2. 3.2* Shoeb sb bowls a wide
+3. 3.2 Mohsin hits 1 run by running and gave strike to Faraz
+4. 3.3 Faraz hits 1 run by running and gave strike to Mohsin
+5. 3.4 Shoeb sb bowled a dot ball to Mohsin
+6. 3.5 Mohsin hits 1 run by running and gave strike to Faraz
+7. 3.6* Shoeb sb bowls a wide
+8. 3.6 Faraz hits six to Shoeb sb
+
+Over 4
+1. 4.1* Umair Haidery bowls a no ball and Mohsin hits one run and gave strike to Faraz
+2. 4.1 Faraz hits 1 run by running and gave strike to Mohsin
+3. 4.2* Umair Haidery bowls a wide
+4. 4.2 Umair Haidery bowled a dot ball to Mohsin
+5. 4.3 Mohsin hits a shot and caught by Abideen and Umair Haidery got a wicket
+6. 4.4 Umair Haidery bowled a dot ball to Abdullah Haidery
+7. 4.5* Umair Haidery bowls a dot with no ball
+8. 4.5* Umair Haidery bowls a dot with no ball
+9. 4.5 Abdullah Haidery hits six to Umair Haidery
+10. 4.6* Umair Haidery bowls a wide
+11. 4.6 Abdullah Haidery hits a shot and caught by Ashir and Umair Haidery got a wicket
+
+Innings total: Anas 67/2 after 4.0 overs (24 legal balls).
+Extras recorded: 10 wide runs; 4 no-balls.
+Batting scorecard:
+- 1. Anas Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 1. Mohsin: 30 runs, 15 balls, 1 fours, 3 sixes, 2 dots — c Abideen b Umair Haidery
+- 2. Faraz: 17 runs, 8 balls, 0 fours, 2 sixes, 1 dots — not out
+- 3. Abdullah Haidery: 6 runs, 5 balls, 0 fours, 1 sixes, 1 dots — c Ashir b Umair Haidery
+- 5. Saad Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 6. Altamash Khan: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 7. Zaid Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+Bowling scorecard:
+- Umair Haidery: 1.0 overs, 0 maidens, 13 runs, 2 wickets, 2 dots, 2 wide runs, 3 no-balls
+- Ashir: 1.0 overs, 0 maidens, 15 runs, 0 wickets, 1 dots, 4 wide runs, 1 no-balls
+- Shoeb sb: 1.0 overs, 0 maidens, 12 runs, 0 wickets, 1 dots, 2 wide runs, 0 no-balls
+- Awez Ansari: 1.0 overs, 0 maidens, 27 runs, 0 wickets, 0 dots, 2 wide runs, 0 no-balls
+- Mohammed Ali: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Hamza(Faiz): 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abideen: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Result: Ashir won by 5 runs
+Winner: Ashir
+Match MVP awarded flag: yes
+
+==============================================================================
+
+Match 2
+Match ID: 6b0ae14538fb04c9549c70ed
+Stage: fixture
+Status: completed
+Stored events: 50
+Teams: Ashir (team1) vs Faiz (team2)
+Team IDs: team1 6b0ad59e172158d6f43cf828; team2 6b0ad55a172158d6f43cf827
+Ashir bats first · 4 overs a side
+
+Ashir — 1st innings
+
+Over 1
+1. 1.1 Fahim bowled a dot ball to Umair Haidery
+2. 1.2 Umair Haidery hits 1 run by running and gave strike to Shoeb sb
+3. 1.3 Shoeb sb hits six to Fahim
+4. 1.4 Shoeb sb hits a shot and caught by Haidery Hamza  and Fahim got a wicket
+5. 1.5 Hamza(Faiz) hits six to Fahim
+6. 1.6 Hamza(Faiz) hits six to Fahim
+
+Over 2
+1. 2.1* Osama Haidery bowls a no ball and Umair Haidery hits one run and gave strike to Hamza(Faiz)
+2. 2.1 Hamza(Faiz) hits a shot and caught by Faiz Shaikh and Osama Haidery got a wicket
+3. 2.2 Osama Haidery bowled a dot ball to Mohammed Ali
+4. 2.3* Osama Haidery bowls a dot with no ball
+5. 2.3* Osama Haidery bowls a no ball and Mohammed Ali was run out by Faiz Shaikh while they were running for a run
+6. 2.3 Awez Ansari hits six to Osama Haidery
+7. 2.4 Awez Ansari hits six to Osama Haidery
+8. 2.5 Osama Haidery bowled a dot ball to Awez Ansari
+9. 2.6 Awez Ansari hits a shot and caught by Faiz Shaikh and Osama Haidery got a wicket
+
+Over 3
+1. 3.1 Umair Haidery hits 1 run by running and gave strike to Ashir
+2. 3.2 Ashir hits six to Abideen
+3. 3.3 Abideen bowled a dot ball to Ashir
+4. 3.4* Abideen bowls a wide
+5. 3.4 Ashir was run out by Faiz Shaikh while they were running for a run
+6. 3.5 Abideen bowled a dot ball to Umair Haidery
+7. 3.6 Abideen bowled a dot ball to Umair Haidery
+
+Over 4
+1. 4.1 Yasir bowled a dot ball to Zaid Ansari
+2. 4.2 Zaid Ansari bowled by Yasir
+
+Innings total: Ashir 44/6 after 3.2 overs (20 legal balls).
+Extras recorded: 1 wide runs; 3 no-balls.
+Batting scorecard:
+- 1. Umair Haidery: 3 runs, 6 balls, 0 fours, 0 sixes, 3 dots — not out
+- 6. Ashir: 7 runs, 3 balls, 0 fours, 1 sixes, 1 dots — Run Out (Faiz Shaikh)
+- 2. Shoeb sb: 6 runs, 2 balls, 0 fours, 1 sixes, 0 dots — c Haidery Hamza  b Fahim
+- 5. Awez Ansari: 12 runs, 4 balls, 0 fours, 2 sixes, 1 dots — c Faiz Shaikh b Osama Haidery
+- 4. Mohammed Ali: 0 runs, 3 balls, 0 fours, 0 sixes, 1 dots — Run Out (Faiz Shaikh)
+- 3. Hamza(Faiz): 12 runs, 3 balls, 0 fours, 2 sixes, 0 dots — c Faiz Shaikh b Osama Haidery
+- 7. Zaid Ansari: 0 runs, 2 balls, 0 fours, 0 sixes, 1 dots — Bowled b Yasir
+Bowling scorecard:
+- Faiz Shaikh: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Haidery Hamza : 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Yasir: 0.2 overs, 0 maidens, 0 runs, 1 wickets, 1 dots, 0 wide runs, 0 no-balls
+- Shahbaaz Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Osama Haidery: 1.0 overs, 0 maidens, 16 runs, 2 wickets, 2 dots, 0 wide runs, 2 no-balls
+- Fahim: 1.0 overs, 0 maidens, 19 runs, 1 wickets, 1 dots, 0 wide runs, 0 no-balls
+- Abideen: 1.0 overs, 0 maidens, 9 runs, 0 wickets, 3 dots, 1 wide runs, 0 no-balls
+ 
+Faiz — 2nd innings
+
+Over 1
+1. 1.1 Ashir bowled a dot ball to Faiz Shaikh
+2. 1.2 Ashir bowled a dot ball to Faiz Shaikh
+3. 1.3 Ashir bowled a dot ball to Faiz Shaikh
+4. 1.4 Faiz Shaikh hits 1 run by running and gave strike to Haidery Hamza 
+5. 1.5 Ashir bowled a dot ball to Haidery Hamza 
+6. 1.6 Haidery Hamza  hits 1 run by running and gave strike to Faiz Shaikh
+
+Over 2
+1. 2.1 Shoeb sb bowled a dot ball to Haidery Hamza 
+2. 2.2 Haidery Hamza  hits 1 run by running and gave strike to Faiz Shaikh
+3. 2.3 Faiz Shaikh bowled by Shoeb sb
+4. 2.4 Shoeb sb bowled a dot ball to Shahbaaz Ansari
+5. 2.5 Shoeb sb bowled a dot ball to Shahbaaz Ansari
+6. 2.6 Shahbaaz Ansari hits 1 run by running and gave strike to Haidery Hamza 
+
+Over 3
+1. 3.1 Shahbaaz Ansari hits 1 run by running and gave strike to Haidery Hamza 
+2. 3.2* Hamza(Faiz) bowls a dot with no ball
+3. 3.2 Haidery Hamza  hits six to Hamza(Faiz)
+4. 3.3 Haidery Hamza  hits six to Hamza(Faiz)
+5. 3.4 Hamza(Faiz) bowled a dot ball to Haidery Hamza 
+6. 3.5 Haidery Hamza  hits six to Hamza(Faiz)
+7. 3.6 Haidery Hamza  hits 2 runs by running and keep the strike
+
+Over 4
+1. 4.1 Shahbaaz Ansari got stumped by Hamza(Faiz) and Umair Haidery got a wicket
+2. 4.2* Umair Haidery bowls a dot with no ball
+3. 4.2 Abideen hits six to Umair Haidery
+4. 4.3 Abideen hits 1 run by running and gave strike to Haidery Hamza 
+5. 4.4 Haidery Hamza  hits four to Umair Haidery
+6. 4.5 Haidery Hamza  hits six to Umair Haidery
+7. 4.6 Haidery Hamza  hits six to Umair Haidery
+
+Innings total: Faiz 50/2 after 4.0 overs (24 legal balls).
+Extras recorded: 0 wide runs; 2 no-balls.
+Batting scorecard:
+- 1. Faiz Shaikh: 1 runs, 5 balls, 0 fours, 0 sixes, 3 dots — Bowled b Shoeb sb
+- 2. Haidery Hamza : 38 runs, 13 balls, 1 fours, 5 sixes, 3 dots — not out
+- 3. Yasir: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 3. Shahbaaz Ansari: 2 runs, 5 balls, 0 fours, 0 sixes, 2 dots — St. Hamza(Faiz) b Umair Haidery
+- 5. Osama Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 6. Fahim: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 4. Abideen: 7 runs, 3 balls, 0 fours, 1 sixes, 0 dots — not out
+Bowling scorecard:
+- Umair Haidery: 1.0 overs, 0 maidens, 24 runs, 1 wickets, 0 dots, 0 wide runs, 1 no-balls
+- Ashir: 1.0 overs, 0 maidens, 2 runs, 0 wickets, 4 dots, 0 wide runs, 0 no-balls
+- Shoeb sb: 1.0 overs, 0 maidens, 2 runs, 1 wickets, 3 dots, 0 wide runs, 0 no-balls
+- Awez Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Mohammed Ali: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Hamza(Faiz): 1.0 overs, 0 maidens, 22 runs, 0 wickets, 1 dots, 0 wide runs, 1 no-balls
+- Zaid Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Result: Faiz won by 4 wickets
+Winner: Faiz
+Match MVP awarded flag: yes
+
+==============================================================================
+
+Match 3
+Match ID: 6b0ae4f838fb04c9549c70ee
+Stage: fixture
+Status: completed
+Stored events: 72
+Teams: Anas (team1) vs Faiz (team2)
+Team IDs: team1 6b0ad5e5172158d6f43cf829; team2 6b0ad55a172158d6f43cf827
+Anas bats first · 4 overs a side
+
+Anas — 1st innings
+
+Over 1
+1. 1.1* Osama Haidery bowls a no ball and Mohsin hits a six
+2. 1.1 Osama Haidery bowled a dot ball to Mohsin
+3. 1.2 Mohsin hits 1 run by running and gave strike to Saad Haidery
+4. 1.3* Osama Haidery bowls a dot with no ball
+5. 1.3 Saad Haidery hits 1 run by running and gave strike to Mohsin
+6. 1.4* Osama Haidery bowls a dot with no ball
+7. 1.4* Osama Haidery bowls a no ball and Mohsin hits a four
+8. 1.4 Mohsin hits 1 run by running and gave strike to Saad Haidery
+9. 1.5 Saad Haidery hits 1 run by running and gave strike to Mohsin
+10. 1.6* Osama Haidery bowls a no ball and Mohsin hits a four
+11. 1.6 Mohsin hits a shot and caught by Shahbaaz Ansari and Osama Haidery got a wicket
+
+Over 2
+1. 2.1 Faiz Shaikh bowled a dot ball to Saad Haidery
+2. 2.2 Faiz Shaikh bowled a dot ball to Saad Haidery
+3. 2.3 Faiz Shaikh bowled a dot ball to Saad Haidery
+4. 2.4 Saad Haidery hits 1 run by running and gave strike to Faraz
+5. 2.5 Faraz hits 1 run by running and gave strike to Saad Haidery
+6. 2.6 Saad Haidery hits 1 run by running and gave strike to Faraz
+
+Over 3
+1. 3.1* Abideen bowls a wide
+2. 3.1 Saad Haidery hits 1 run by running and gave strike to Faraz
+3. 3.2 Faraz hits 2 runs by running and keep the strike
+4. 3.3 Faraz hits 1 run by running and gave strike to Saad Haidery
+5. 3.4* Abideen bowls 2 wides
+6. 3.4 Saad Haidery bowled by Abideen
+7. 3.5* Abideen bowls 2 wides
+8. 3.5 Abdullah Haidery hits six to Abideen
+9. 3.6* Abideen bowls a no ball and Abdullah Haidery hits one run and gave strike to Faraz
+10. 3.6 Faraz hits 1 run by running and gave strike to Abdullah Haidery
+
+Over 4
+1. 4.1 Faraz hits six to Fahim
+2. 4.2 Faraz hits 1 run by running and gave strike to Abdullah Haidery
+3. 4.3 Abdullah Haidery hits four to Fahim
+4. 4.4 Abdullah Haidery hits four to Fahim
+5. 4.5 Faraz was run out by Osama Haidery while they were running for a run
+6. 4.6* Fahim bowls a no ball and Abdullah Haidery hits a six
+7. 4.6 Abdullah Haidery hits four to Fahim
+
+Innings total: Anas 70/3 after 4.0 overs (24 legal balls).
+Extras recorded: 5 wide runs; 7 no-balls.
+Batting scorecard:
+- 1. Anas Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 1. Mohsin: 16 runs, 8 balls, 2 fours, 1 sixes, 1 dots — c Shahbaaz Ansari b Osama Haidery
+- 3. Faraz: 12 runs, 6 balls, 0 fours, 1 sixes, 0 dots — Run Out (Osama Haidery)
+- 4. Abdullah Haidery: 25 runs, 7 balls, 3 fours, 2 sixes, 0 dots — not out
+- 2. Saad Haidery: 5 runs, 10 balls, 0 fours, 0 sixes, 3 dots — Bowled b Abideen
+- 5. Altamash Khan: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — not out
+- 7. Zaid Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+Bowling scorecard:
+- Faiz Shaikh: 1.0 overs, 0 maidens, 3 runs, 0 wickets, 3 dots, 0 wide runs, 0 no-balls
+- Haidery Hamza : 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Yasir: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Shahbaaz Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Osama Haidery: 1.0 overs, 0 maidens, 23 runs, 1 wickets, 1 dots, 0 wide runs, 5 no-balls
+- Fahim: 1.0 overs, 0 maidens, 26 runs, 0 wickets, 0 dots, 0 wide runs, 1 no-balls
+- Abideen: 1.0 overs, 0 maidens, 18 runs, 1 wickets, 0 dots, 5 wide runs, 1 no-balls
+ 
+Faiz — 2nd innings
+
+Over 1
+1. 1.1 Haidery Hamza  was run out by Altamash Khan while they were running for a run
+2. 1.2 Mohsin bowled a dot ball to Shahbaaz Ansari
+3. 1.3* Mohsin bowls a wide
+4. 1.3 Shahbaaz Ansari hits six to Mohsin
+5. 1.4 Shahbaaz Ansari hits 1 run by running and gave strike to Faiz Shaikh
+6. 1.5 Faiz Shaikh hits 1 run by running and gave strike to Shahbaaz Ansari
+7. 1.6 Shahbaaz Ansari hits 1 run by running and gave strike to Faiz Shaikh
+
+Over 2
+1. 2.1* Anas Haidery bowls 2 wides
+2. 2.1 Shahbaaz Ansari hits 2 runs by running and keep the strike
+3. 2.2 Shahbaaz Ansari hits a shot and caught by Altamash Khan and Anas Haidery got a wicket
+4. 2.3 Abideen hits four to Anas Haidery
+5. 2.4* Anas Haidery bowls 2 wides
+6. 2.4 Anas Haidery bowled a dot ball to Abideen
+7. 2.5 Abideen hits six to Anas Haidery
+8. 2.6* Anas Haidery bowls a wide
+9. 2.6 Anas Haidery bowled a dot ball to Abideen
+
+Over 3
+1. 3.1 Faiz Shaikh hits 1 run by running and gave strike to Abideen
+2. 3.2* Altamash Khan bowls a no ball and Abideen hits one run and gave strike to Faiz Shaikh
+3. 3.2 Altamash Khan bowled a dot ball to Faiz Shaikh
+4. 3.3* Altamash Khan bowls a dot with no ball
+5. 3.3* Altamash Khan bowls a no ball and Faiz Shaikh hits a six
+6. 3.3 Altamash Khan bowled a dot ball to Faiz Shaikh
+7. 3.4 Faiz Shaikh hits 6 runs by running and keep the strike
+8. 3.5 Faiz Shaikh hits 1 run by running and gave strike to Abideen
+9. 3.6 Altamash Khan bowled a dot ball to Abideen
+
+Over 4
+1. 4.1 Faiz Shaikh hits 2 runs by running and keep the strike
+2. 4.2* Abdullah Haidery bowls a wide
+3. 4.2 Abdullah Haidery bowled a dot ball to Faiz Shaikh
+4. 4.3* Abdullah Haidery bowls a wide
+5. 4.3 Faiz Shaikh hits a shot and caught by Mohsin and Abdullah Haidery got a wicket
+6. 4.4* Abdullah Haidery bowls a no ball and Yasir hits a six
+7. 4.4 Yasir hits 1 run by running and gave strike to Abideen
+8. 4.5 Abideen hits six to Abdullah Haidery
+9. 4.6 Abideen hits six to Abdullah Haidery
+
+Innings total: Faiz 69/3 after 4.0 overs (24 legal balls).
+Extras recorded: 8 wide runs; 4 no-balls.
+Batting scorecard:
+- 2. Faiz Shaikh: 17 runs, 11 balls, 0 fours, 1 sixes, 3 dots — c Mohsin b Abdullah Haidery
+- 1. Haidery Hamza : 0 runs, 1 balls, 0 fours, 0 sixes, 0 dots — Run Out (Altamash Khan)
+- 5. Yasir: 7 runs, 2 balls, 0 fours, 1 sixes, 0 dots — not out
+- 3. Shahbaaz Ansari: 10 runs, 6 balls, 0 fours, 1 sixes, 1 dots — c Altamash Khan b Anas Haidery
+- 5. Osama Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 6. Fahim: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 4. Abideen: 23 runs, 8 balls, 1 fours, 3 sixes, 3 dots — not out
+Correction: Abideen's 4, 6, 6, and 6 run-by-running entries were mis-entered; they are recorded as one four and three sixes. Runs and balls faced are unchanged.
+Bowling scorecard:
+- Anas Haidery: 1.0 overs, 0 maidens, 17 runs, 1 wickets, 2 dots, 5 wide runs, 0 no-balls
+- Mohsin: 1.0 overs, 0 maidens, 10 runs, 0 wickets, 1 dots, 1 wide runs, 0 no-balls
+- Faraz: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abdullah Haidery: 1.0 overs, 0 maidens, 24 runs, 1 wickets, 1 dots, 2 wide runs, 1 no-balls
+- Saad Haidery: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Altamash Khan: 1.0 overs, 0 maidens, 18 runs, 0 wickets, 3 dots, 0 wide runs, 3 no-balls
+- Zaid Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Result: Anas won by 1 run
+Winner: Anas
+Match MVP awarded flag: yes
+
+==============================================================================
+
+Match 4
+Match ID: 6b0aea1138fb04c9549c70ef
+Stage: fixture
+Status: completed
+Stored events: 66
+Teams: Anas (team1) vs Ashir (team2)
+Team IDs: team1 6b0ad5e5172158d6f43cf829; team2 6b0ad59e172158d6f43cf828
+Anas bats first · 4 overs a side
+
+Anas — 1st innings
+
+Over 1
+1. 1.1* Ashir bowls a dot with no ball
+2. 1.1* Ashir bowls a dot with no ball
+3. 1.1* Ashir bowls a wide
+4. 1.1* Ashir bowls a no ball and Mohsin hits one run and gave strike to Zaid Ansari
+5. 1.1* Ashir bowls a no ball and Zaid Ansari hits one run and gave strike to Mohsin
+6. 1.1 Mohsin hits 2 runs by running and keep the strike
+7. 1.2* Ashir bowls a wide
+8. 1.2 Ashir bowled a dot ball to Mohsin
+9. 1.3 Mohsin hits 1 run by running and gave strike to Zaid Ansari
+10. 1.4 Zaid Ansari hits 1 run by running and gave strike to Mohsin
+11. 1.5 Mohsin hits 2 runs by running and keep the strike
+12. 1.6 Mohsin hits a shot and caught by Awez Ansari and Ashir got a wicket
+
+Over 2
+1. 2.1 Zaid Ansari hits a shot and caught by Awez Ansari and Mohammed Ali got a wicket
+2. 2.2 Altamash Khan hits six to Mohammed Ali
+3. 2.3 Altamash Khan hits four to Mohammed Ali
+4. 2.4 Altamash Khan hits six to Mohammed Ali
+5. 2.5 Altamash Khan hits six to Mohammed Ali
+6. 2.6 Altamash Khan hits a shot and caught by Shoeb sb and Mohammed Ali got a wicket
+
+Over 3
+1. 3.1 Faraz hits 1 run by running and gave strike to Abdullah Haidery
+2. 3.2 Abdullah Haidery hits a shot and caught by Mohammed Ali and Umair Haidery got a wicket
+3. 3.3 Saad Haidery hits 1 run by running and gave strike to Faraz
+4. 3.4* Umair Haidery bowls a wide
+5. 3.4 Faraz hits four to Umair Haidery
+6. 3.5 Faraz hits 1 run by running and gave strike to Saad Haidery
+7. 3.6* Umair Haidery bowls a wide
+8. 3.6 Saad Haidery hits 1 run by running and gave strike to Faraz
+
+Over 4
+1. 4.1 Saad Haidery hits six to Shoeb sb
+2. 4.2 Shoeb sb bowled a dot ball to Saad Haidery
+3. 4.3 Saad Haidery hits 1 run by running and gave strike to Faraz
+4. 4.4 Faraz hits 3 runs by running and gave the strike to Saad Haidery
+5. 4.5 Saad Haidery hits six to Shoeb sb
+6. 4.6 Saad Haidery bowled by Shoeb sb
+
+Innings total: Anas 62/5 after 4.0 overs (24 legal balls).
+Extras recorded: 4 wide runs; 4 no-balls.
+Batting scorecard:
+- 1. Anas Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 1. Mohsin: 6 runs, 8 balls, 0 fours, 0 sixes, 1 dots — c Awez Ansari b Ashir
+- 3. Faraz: 9 runs, 4 balls, 1 fours, 0 sixes, 0 dots — not out
+- 5. Abdullah Haidery: 0 runs, 1 balls, 0 fours, 0 sixes, 0 dots — c Mohammed Ali b Umair Haidery
+- 6. Saad Haidery: 15 runs, 7 balls, 0 fours, 2 sixes, 1 dots — Bowled b Shoeb sb
+- 4. Altamash Khan: 22 runs, 5 balls, 1 fours, 3 sixes, 0 dots — c Shoeb sb b Mohammed Ali
+- 2. Zaid Ansari: 2 runs, 3 balls, 0 fours, 0 sixes, 0 dots — c Awez Ansari b Mohammed Ali
+Bowling scorecard:
+- Umair Haidery: 1.0 overs, 0 maidens, 10 runs, 1 wickets, 0 dots, 2 wide runs, 0 no-balls
+- Ashir: 1.0 overs, 0 maidens, 14 runs, 1 wickets, 1 dots, 2 wide runs, 4 no-balls
+- Shoeb sb: 1.0 overs, 0 maidens, 16 runs, 1 wickets, 1 dots, 0 wide runs, 0 no-balls
+- Awez Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Mohammed Ali: 1.0 overs, 0 maidens, 22 runs, 2 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Hamza(Faiz): 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Ashir — 2nd innings
+
+Over 1
+1. 1.1 Hamza(Faiz) got stumped by Faraz and Altamash Khan got a wicket
+2. 1.2 Shoeb sb hits 1 run by running and gave strike to Awez Ansari
+3. 1.3 Altamash Khan bowled a dot ball to Awez Ansari
+4. 1.4* Altamash Khan bowls 2 wides
+5. 1.4 Shoeb sb hits six to Altamash Khan
+6. 1.5 Altamash Khan bowled a dot ball to Shoeb sb
+7. 1.6 Shoeb sb hits a shot and caught by Anas Haidery and Altamash Khan got a wicket
+
+Over 2
+1. 2.1* Mohsin bowls a wide
+2. 2.1 Awez Ansari hits 1 run by running and gave strike to Ashir
+3. 2.2* Mohsin bowls a wide
+4. 2.2 Ashir hits 1 run by running and gave strike to Awez Ansari
+5. 2.3 Mohsin bowled a dot ball to Awez Ansari
+6. 2.4* Mohsin bowls a wide
+7. 2.4 Mohsin bowled a dot ball to Awez Ansari
+8. 2.5 Awez Ansari bowled by Mohsin
+9. 2.6 Mohsin bowled a dot ball to Umair Haidery
+
+Over 3
+1. 3.1* Anas Haidery bowls 2 wides
+2. 3.1 Ashir hits six to Anas Haidery
+3. 3.2* Anas Haidery bowls a wide
+4. 3.2 Ashir hits six to Anas Haidery
+5. 3.3 Ashir hits 1 run by running and gave strike to Umair Haidery
+6. 3.4* Anas Haidery bowls a wide
+7. 3.4 Umair Haidery hits four to Anas Haidery
+8. 3.5 Umair Haidery hits a shot and caught by Mohsin and Anas Haidery got a wicket
+9. 3.6 Anas Haidery bowled a dot ball to Mohammed Ali
+
+Over 4
+1. 4.1 Abdullah Haidery bowled a dot ball to Ashir
+2. 4.2 Abdullah Haidery bowled a dot ball to Ashir
+3. 4.3 Abdullah Haidery bowled a dot ball to Ashir
+4. 4.4 Abdullah Haidery bowled a dot ball to Ashir
+5. 4.5* Abdullah Haidery bowls a wide
+6. 4.5 Abdullah Haidery bowled a dot ball to Ashir
+7. 4.6 Abdullah Haidery bowled a dot ball to Ashir
+
+Innings total: Ashir 36/4 after 4.0 overs (24 legal balls).
+Extras recorded: 10 wide runs; 0 no-balls.
+Batting scorecard:
+- 5. Umair Haidery: 4 runs, 3 balls, 1 fours, 0 sixes, 1 dots — c Mohsin b Anas Haidery
+- 4. Ashir: 14 runs, 10 balls, 0 fours, 2 sixes, 6 dots — not out
+- 3. Shoeb sb: 7 runs, 4 balls, 0 fours, 1 sixes, 1 dots — c Anas Haidery b Altamash Khan
+- 2. Awez Ansari: 1 runs, 5 balls, 0 fours, 0 sixes, 3 dots — Bowled b Mohsin
+- 6. Mohammed Ali: 0 runs, 1 balls, 0 fours, 0 sixes, 1 dots — not out
+- 1. Hamza(Faiz): 0 runs, 1 balls, 0 fours, 0 sixes, 0 dots — St. Faraz b Altamash Khan
+Bowling scorecard:
+- Anas Haidery: 1.0 overs, 0 maidens, 21 runs, 1 wickets, 1 dots, 4 wide runs, 0 no-balls
+- Mohsin: 1.0 overs, 0 maidens, 5 runs, 1 wickets, 3 dots, 3 wide runs, 0 no-balls
+- Faraz: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abdullah Haidery: 1.0 overs, 0 maidens, 1 runs, 0 wickets, 6 dots, 1 wide runs, 0 no-balls
+- Saad Haidery: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Altamash Khan: 1.0 overs, 0 maidens, 9 runs, 2 wickets, 2 dots, 2 wide runs, 0 no-balls
+- Zaid Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Result: Anas won by 26 runs
+Winner: Anas
+Match MVP awarded flag: yes
+
+==============================================================================
+
+Match 5
+Match ID: 6b0aeeb538fb04c9549c70f0
+Stage: fixture
+Status: completed
+Stored events: 63
+Teams: Faiz (team1) vs Ashir (team2)
+Team IDs: team1 6b0ad55a172158d6f43cf827; team2 6b0ad59e172158d6f43cf828
+Faiz bats first · 4 overs a side
+
+Faiz — 1st innings
+
+Over 1
+1. 1.1 Haidery Hamza  got stumped by Mohammed Ali and Ashir got a wicket
+2. 1.2* Ashir bowls a wide
+3. 1.2 Faiz Shaikh hits 1 run by running and gave strike to Abideen
+4. 1.3* Ashir bowls a wide
+5. 1.3 Ashir bowled a dot ball to Abideen
+6. 1.4 Abideen hits 1 run by running and gave strike to Faiz Shaikh
+7. 1.5* Ashir bowls a no ball and Faiz Shaikh hits a six
+8. 1.5 Ashir bowled a dot ball to Faiz Shaikh
+9. 1.6 Faiz Shaikh hits 1 run by running and gave strike to Abideen
+
+Over 2
+1. 2.1* Shoeb sb bowls 2 wides
+2. 2.1 Shoeb sb bowled a dot ball to Faiz Shaikh
+3. 2.2 Faiz Shaikh hits four to Shoeb sb
+4. 2.3* Shoeb sb bowls a wide
+5. 2.3 Faiz Shaikh hits 2 runs by running and keep the strike
+6. 2.4 Shoeb sb bowled a dot ball to Faiz Shaikh
+7. 2.5 Faiz Shaikh hits 1 run by running and gave strike to Abideen
+8. 2.6 Abideen hits 1 run by running and gave strike to Faiz Shaikh
+
+Over 3
+1. 3.1 Abideen hits four to Umair Haidery
+2. 3.2 Umair Haidery bowled a dot ball to Abideen
+3. 3.3* Umair Haidery bowls a wide
+4. 3.3 Umair Haidery bowled a dot ball to Abideen
+5. 3.4 Abideen hits six to Umair Haidery
+6. 3.5 Abideen hits six to Umair Haidery
+7. 3.6* Umair Haidery bowls a wide
+8. 3.6 Abideen hits 2 runs by running and keep the strike
+
+Over 4
+1. 4.1 Hamza(Faiz) bowled a dot ball to Faiz Shaikh
+2. 4.2 Faiz Shaikh hits 1 run by running and gave strike to Abideen
+3. 4.3 Abideen bowled by Hamza(Faiz)
+4. 4.4 Yasir hits 1 run by running and gave strike to Faiz Shaikh
+5. 4.5 Faiz Shaikh hits 1 run by running and gave strike to Yasir
+6. 4.6 Yasir hits six to Hamza(Faiz)
+
+Innings total: Faiz 52/2 after 4.0 overs (24 legal balls).
+Extras recorded: 7 wide runs; 1 no-balls.
+Batting scorecard:
+- 3. Faiz Shaikh: 17 runs, 12 balls, 1 fours, 1 sixes, 4 dots — not out
+- 1. Haidery Hamza : 0 runs, 1 balls, 0 fours, 0 sixes, 0 dots — St. Mohammed Ali b Ashir
+- 4. Yasir: 7 runs, 2 balls, 0 fours, 1 sixes, 0 dots — not out
+- 4. Shahbaaz Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 5. Osama Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 6. Fahim: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 2. Abideen: 20 runs, 10 balls, 1 fours, 2 sixes, 3 dots — Bowled b Hamza(Faiz)
+Bowling scorecard:
+- Umair Haidery: 1.0 overs, 0 maidens, 20 runs, 0 wickets, 2 dots, 2 wide runs, 0 no-balls
+- Ashir: 1.0 overs, 0 maidens, 12 runs, 1 wickets, 2 dots, 2 wide runs, 1 no-balls
+- Shoeb sb: 1.0 overs, 0 maidens, 11 runs, 0 wickets, 2 dots, 3 wide runs, 0 no-balls
+- Awez Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Mohammed Ali: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Hamza(Faiz): 1.0 overs, 0 maidens, 9 runs, 1 wickets, 1 dots, 0 wide runs, 0 no-balls
+ 
+Ashir — 2nd innings
+
+Over 1
+1. 1.1 Umair Haidery hits 1 run by running and gave strike to Mohammed Ali
+2. 1.2 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+3. 1.3 Umair Haidery hits 1 run by running and gave strike to Mohammed Ali
+4. 1.4 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+5. 1.5 Umair Haidery hits 1 run by running and gave strike to Mohammed Ali
+6. 1.6 Mohammed Ali hits a shot and caught by Faiz Shaikh and Fahim got a wicket
+
+Over 2
+1. 2.1 Umair Haidery hits six to Faiz Shaikh
+2. 2.2 Faiz Shaikh bowled a dot ball to Umair Haidery
+3. 2.3 Umair Haidery hits a shot and caught by Shahbaaz Ansari and Faiz Shaikh got a wicket
+4. 2.4 Faiz Shaikh bowled a dot ball to Hamza(Faiz)
+5. 2.5 Faiz Shaikh bowled a dot ball to Hamza(Faiz)
+6. 2.6 Hamza(Faiz) hits a shot and caught by Abideen and Faiz Shaikh got a wicket
+
+Over 3
+1. 3.1 Shoeb sb hits 2 runs by running and keep the strike
+2. 3.2 Shoeb sb hits six to Abideen
+3. 3.3* Abideen bowls a wide
+4. 3.3 Shoeb sb hits 2 runs by running and keep the strike
+5. 3.4* Abideen bowls a wide
+6. 3.4* Abideen bowls a no ball and Shoeb sb hits four runs and keep the strike
+7. 3.4 Abideen bowled a dot ball to Shoeb sb
+8. 3.5* Abideen bowls 2 wides
+9. 3.5 Shoeb sb hits four to Abideen
+10. 3.6 Abideen bowled a dot ball to Shoeb sb
+
+Over 4
+1. 4.1 Ashir hits 1 run by running and gave strike to Shoeb sb
+2. 4.2* Yasir bowls a wide
+3. 4.2 Shoeb sb hits 1 run by running and gave strike to Ashir
+4. 4.3 Ashir hits six to Yasir
+5. 4.4 Ashir hits 1 run by running and gave strike to Shoeb sb
+6. 4.5* Yasir bowls a wide
+7. 4.5 Shoeb sb hits 1 run by running and gave strike to Ashir
+8. 4.6* Yasir bowls a no ball and Ashir hits a six
+
+Innings total: Ashir 53/3 after 3.5 overs (23 legal balls).
+Extras recorded: 6 wide runs; 2 no-balls.
+Batting scorecard:
+- 1. Umair Haidery: 9 runs, 6 balls, 0 fours, 1 sixes, 1 dots — c Shahbaaz Ansari b Faiz Shaikh
+- 5. Ashir: 14 runs, 4 balls, 0 fours, 2 sixes, 0 dots — not out
+- 3. Shoeb sb: 20 runs, 9 balls, 1 fours, 1 sixes, 2 dots — not out
+- 4. Awez Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 2. Mohammed Ali: 2 runs, 3 balls, 0 fours, 0 sixes, 0 dots — c Faiz Shaikh b Fahim
+- 4. Hamza(Faiz): 0 runs, 3 balls, 0 fours, 0 sixes, 2 dots — c Abideen b Faiz Shaikh
+Bowling scorecard:
+- Faiz Shaikh: 1.0 overs, 0 maidens, 6 runs, 2 wickets, 3 dots, 0 wide runs, 0 no-balls
+- Haidery Hamza : 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Yasir: 0.5 overs, 0 maidens, 19 runs, 0 wickets, 0 dots, 2 wide runs, 1 no-balls
+- Shahbaaz Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Osama Haidery: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Fahim: 1.0 overs, 0 maidens, 5 runs, 1 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abideen: 1.0 overs, 0 maidens, 23 runs, 0 wickets, 2 dots, 4 wide runs, 1 no-balls
+ 
+Result: Ashir won by 2 wickets
+Winner: Ashir
+Match MVP awarded flag: yes
+
+==============================================================================
+
+Match 6
+Match ID: 6b0af2d138fb04c9549c70f1
+Stage: fixture
+Status: completed
+Stored events: 64
+Teams: Faiz (team1) vs Anas (team2)
+Team IDs: team1 6b0ad55a172158d6f43cf827; team2 6b0ad5e5172158d6f43cf829
+Anas bats first · 4 overs a side
+
+Anas — 1st innings
+
+Over 1
+1. 1.1 Mohsin hits 1 run by running and gave strike to Abdullah Haidery
+2. 1.2 Abdullah Haidery hits a shot and caught by Yasir and Fahim got a wicket
+3. 1.3 Faraz hits 1 run by running and gave strike to Mohsin
+4. 1.4* Fahim bowls a no ball and Mohsin hits a six
+5. 1.4 Mohsin hits six to Fahim
+6. 1.5 Mohsin hits four to Fahim
+7. 1.6 Mohsin hits a shot and caught by Faiz Shaikh and Fahim got a wicket
+
+Over 2
+1. 2.1 Faraz hits four to Osama Haidery
+2. 2.2 Faraz hits four to Osama Haidery
+3. 2.3* Osama Haidery bowls a dot with no ball
+4. 2.3 Altamash Khan was run out by Shahbaaz Ansari while they were running for a run
+5. 2.4* Osama Haidery bowls a dot with no ball
+6. 2.4 Faraz hits 1 run by running and gave strike to Anas Haidery
+7. 2.5 Anas Haidery hits four to Osama Haidery
+8. 2.6 Anas Haidery hits 1 run by running and gave strike to Faraz
+
+Over 3
+1. 3.1 Anas Haidery hits 1 run by running and gave strike to Faraz
+2. 3.2 Faraz hits 1 run by running and gave strike to Anas Haidery
+3. 3.3 Anas Haidery hits 1 run by running and gave strike to Faraz
+4. 3.4* Faiz Shaikh bowls 3 wides
+5. 3.4 Faraz hits a shot and caught by Fahim and Faiz Shaikh got a wicket
+6. 3.5 Zaid Ansari hits 1 run by running and gave strike to Anas Haidery
+7. 3.6 Anas Haidery hits 1 run by running and gave strike to Zaid Ansari
+
+Over 4
+1. 4.1 Zaid Ansari hits six to Abideen
+2. 4.2 Zaid Ansari hits 2 runs by running and keep the strike
+3. 4.3* Abideen bowls a wide
+4. 4.3 Zaid Ansari hits six to Abideen
+5. 4.4* Abideen bowls a wide
+6. 4.4 Zaid Ansari hits 1 run by running and gave strike to Anas Haidery
+7. 4.5 Abideen bowled a dot ball to Anas Haidery
+8. Zaid Ansari was run out by Abideen (Mankad)
+9. 4.6 Abideen bowled a dot ball to Anas Haidery
+
+Innings total: Anas 60/5 after 4.0 overs (24 legal balls).
+Attribution correction: Zaid Ansari's two sixes (12 runs, 2 balls) remain in the delivery commentary but are credited to Faraz in this batting scorecard.
+Extras recorded: 5 wide runs; 3 no-balls.
+Batting scorecard:
+- 5. Anas Haidery: 8 runs, 7 balls, 1 fours, 0 sixes, 2 dots — not out
+- 1. Mohsin: 17 runs, 5 balls, 1 fours, 2 sixes, 0 dots — c Faiz Shaikh b Fahim
+- 3. Faraz: 23 runs, 11 balls, 2 fours, 2 sixes, 0 dots — c Fahim b Faiz Shaikh
+- 2. Abdullah Haidery: 0 runs, 1 balls, 0 fours, 0 sixes, 0 dots — c Yasir b Fahim
+- 7. Saad Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — not out
+- 4. Altamash Khan: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — Run Out (Shahbaaz Ansari)
+- 6. Zaid Ansari: 4 runs, 3 balls, 0 fours, 0 sixes, 0 dots — Run Out (Abideen)
+Bowling scorecard:
+- Faiz Shaikh: 1.0 overs, 0 maidens, 8 runs, 1 wickets, 0 dots, 3 wide runs, 0 no-balls
+- Haidery Hamza : 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Yasir: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Shahbaaz Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Osama Haidery: 1.0 overs, 0 maidens, 16 runs, 0 wickets, 0 dots, 0 wide runs, 2 no-balls
+- Fahim: 1.0 overs, 0 maidens, 19 runs, 2 wickets, 0 dots, 0 wide runs, 1 no-balls
+- Abideen: 1.0 overs, 0 maidens, 17 runs, 0 wickets, 2 dots, 2 wide runs, 0 no-balls
+ 
+Faiz — 2nd innings
+
+Over 1
+1. 1.1 Faiz Shaikh hits 1 run by running and gave strike to Shahbaaz Ansari
+2. 1.2 Shahbaaz Ansari hits 1 run by running and gave strike to Faiz Shaikh
+3. 1.3 Mohsin bowled a dot ball to Faiz Shaikh
+4. 1.4* Mohsin bowls 3 wides
+5. 1.4 Mohsin bowled a dot ball to Faiz Shaikh
+6. 1.5 Faiz Shaikh hits 1 run by running and gave strike to Shahbaaz Ansari
+7. 1.6* Mohsin bowls a wide
+8. 1.6 Shahbaaz Ansari hits 1 run by running and gave strike to Faiz Shaikh
+
+Over 2
+1. 2.1* Anas Haidery bowls a wide
+2. 2.1 Shahbaaz Ansari hits six to Anas Haidery
+3. 2.2 Shahbaaz Ansari hits 1 run by running and gave strike to Faiz Shaikh
+4. 2.3 Faiz Shaikh hits 1 run by running and gave strike to Shahbaaz Ansari
+5. 2.4 Anas Haidery bowled a dot ball to Shahbaaz Ansari
+6. 2.5* Anas Haidery bowls a wide
+7. 2.5 Shahbaaz Ansari hits six to Anas Haidery
+8. 2.6 Shahbaaz Ansari hits six to Anas Haidery
+
+Over 3
+1. 3.1 Faiz Shaikh hits 1 run by running and gave strike to Shahbaaz Ansari
+2. 3.2 Shahbaaz Ansari hits six to Altamash Khan
+3. 3.3 Shahbaaz Ansari hits four to Altamash Khan
+4. 3.4 Shahbaaz Ansari hits 1 run by running and gave strike to Faiz Shaikh
+5. 3.5* Altamash Khan bowls a wide
+6. 3.5 Faiz Shaikh hits 6 runs by running and keep the strike
+7. 3.6 Altamash Khan bowled a dot ball to Faiz Shaikh
+
+Over 4
+1. 4.1* Abdullah Haidery bowls a wide
+2. 4.1 Shahbaaz Ansari was run out by Abdullah Haidery while they were running for 2nd run
+3. 4.2 Haidery Hamza  hits 2 runs by running and keep the strike
+4. 4.3 Haidery Hamza  hits 2 runs by running and keep the strike
+5. 4.4* Abdullah Haidery bowls a wide
+6. 4.4 Haidery Hamza  hits 6 runs by running and keep the strike
+
+Innings total: Faiz 63/1 after 3.4 overs (22 legal balls).
+Extras recorded: 9 wide runs; 0 no-balls.
+Batting scorecard:
+- 1. Faiz Shaikh: 10 runs, 8 balls, 0 fours, 0 sixes, 3 dots — not out
+- 3. Haidery Hamza : 10 runs, 3 balls, 0 fours, 0 sixes, 0 dots — not out
+- 3. Yasir: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 2. Shahbaaz Ansari: 34 runs, 11 balls, 1 fours, 4 sixes, 1 dots — Run Out (Abdullah Haidery)
+- 5. Osama Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 6. Fahim: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 7. Abideen: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+Bowling scorecard:
+- Anas Haidery: 1.0 overs, 0 maidens, 22 runs, 0 wickets, 1 dots, 2 wide runs, 0 no-balls
+- Mohsin: 1.0 overs, 0 maidens, 8 runs, 0 wickets, 2 dots, 4 wide runs, 0 no-balls
+- Faraz: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abdullah Haidery: 0.4 overs, 0 maidens, 14 runs, 0 wickets, 0 dots, 2 wide runs, 0 no-balls
+- Saad Haidery: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Altamash Khan: 1.0 overs, 0 maidens, 19 runs, 0 wickets, 1 dots, 1 wide runs, 0 no-balls
+- Zaid Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Result: Faiz won by 5 wickets
+Winner: Faiz
+Match MVP awarded flag: yes
+
+==============================================================================
+
+Match 7
+Match ID: 6b0af7a938fb04c9549c70f2
+Stage: fixture
+Status: completed
+Stored events: 49
+Teams: Ashir (team1) vs Anas (team2)
+Team IDs: team1 6b0ad59e172158d6f43cf828; team2 6b0ad5e5172158d6f43cf829
+Ashir bats first · 4 overs a side
+
+Ashir — 1st innings
+
+Over 1
+1. 1.1 Umair Haidery hits 1 run by running and gave strike to Mohammed Ali
+2. 1.2 Mohammed Ali hits six to Anas Haidery
+3. 1.3 Anas Haidery bowled a dot ball to Mohammed Ali
+4. 1.4 Anas Haidery bowled a dot ball to Mohammed Ali
+5. 1.5 Mohammed Ali hits six to Anas Haidery
+6. 1.6* Anas Haidery bowls a wide
+7. 1.6 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+
+Over 2
+1. 2.1 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+2. 2.2 Umair Haidery hits 1 run by running and gave strike to Mohammed Ali
+3. 2.3 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+4. 2.4 Umair Haidery hits 2 runs by running and keep the strike
+5. 2.5 Umair Haidery hits four to Abdullah Haidery
+6. 2.6* Abdullah Haidery bowls a wide
+7. 2.6 Umair Haidery hits six to Abdullah Haidery
+
+Over 3
+1. 3.1 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+2. 3.2 Mohsin bowled a dot ball to Umair Haidery
+3. 3.3 Umair Haidery hits 1 run by running and gave strike to Mohammed Ali
+4. 3.4 Mohsin bowled a dot ball to Mohammed Ali
+5. 3.5 Mohammed Ali hits 1 run by running and gave strike to Umair Haidery
+6. 3.6 Umair Haidery hits six to Mohsin
+
+Over 4
+1. 4.1 Mohammed Ali hits four to Altamash Khan
+2. 4.2 Mohammed Ali hits a shot and caught by Faraz and Altamash Khan got a wicket
+3. 4.3 Altamash Khan bowled a dot ball to Haidery Hamza 
+4. 4.4 Haidery Hamza  hits 1 run by running and gave strike to Umair Haidery
+5. 4.5* Altamash Khan bowls a wide
+6. 4.5 Umair Haidery hits a shot and caught by Abdullah Haidery and Altamash Khan got a wicket
+7. 4.6 Hamza(Faiz) hits 1 run by running and gave strike to Haidery Hamza 
+
+Innings total: Ashir 47/2 after 4.0 overs (24 legal balls).
+Extras recorded: 3 wide runs; 0 no-balls.
+Batting scorecard:
+- 1. Umair Haidery: 21 runs, 9 balls, 1 fours, 2 sixes, 1 dots — c Abdullah Haidery b Altamash Khan
+- 2. Ashir: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 3. Shoeb sb: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 4. Awez Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 2. Mohammed Ali: 21 runs, 12 balls, 1 fours, 2 sixes, 3 dots — c Faraz b Altamash Khan
+- 4. Hamza(Faiz): 1 runs, 1 balls, 0 fours, 0 sixes, 0 dots — not out
+- 3. Haidery Hamza : 1 runs, 2 balls, 0 fours, 0 sixes, 1 dots — not out
+Bowling scorecard:
+- Anas Haidery: 1.0 overs, 0 maidens, 15 runs, 0 wickets, 2 dots, 1 wide runs, 0 no-balls
+- Mohsin: 1.0 overs, 0 maidens, 9 runs, 0 wickets, 2 dots, 0 wide runs, 0 no-balls
+- Faraz: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Abdullah Haidery: 1.0 overs, 0 maidens, 16 runs, 0 wickets, 0 dots, 1 wide runs, 0 no-balls
+- Saad Haidery: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Altamash Khan: 1.0 overs, 0 maidens, 7 runs, 2 wickets, 1 dots, 1 wide runs, 0 no-balls
+- Zaid Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Anas — 2nd innings
+
+Over 1
+1. 1.1 Mohsin hits 2 runs by running and keep the strike
+2. 1.2 Ashir bowled a dot ball to Mohsin
+3. 1.3 Mohsin hits four to Ashir
+4. 1.4 Mohsin hits 1 run by running and gave strike to Abdullah Haidery
+5. 1.5 Abdullah Haidery hits 1 run by running and gave strike to Mohsin
+6. 1.6 Mohsin hits 1 run by running and gave strike to Abdullah Haidery
+
+Over 2
+1. 2.1* Hamza(Faiz) bowls a no ball and Mohsin hits a six
+2. 2.1 Mohsin hits a shot and caught by Ashir and Hamza(Faiz) got a wicket
+3. 2.2 Faraz hits six to Hamza(Faiz)
+4. 2.3 Faraz bowled by Hamza(Faiz)
+5. 2.4 Hamza(Faiz) bowled a dot ball to Altamash Khan
+6. 2.5 Altamash Khan hits 1 run by running and gave strike to Abdullah Haidery
+7. 2.6 Abdullah Haidery hits 1 run by running and gave strike to Altamash Khan
+
+Over 3
+1. 3.1 Abdullah Haidery hits 1 run by running and gave strike to Altamash Khan
+2. 3.2* Umair Haidery bowls a wide
+3. 3.2 Altamash Khan hits 1 run by running and gave strike to Abdullah Haidery
+4. 3.3 Abdullah Haidery hits six to Umair Haidery
+5. 3.4 Abdullah Haidery hits six to Umair Haidery
+6. 3.5* Umair Haidery bowls a wide
+7. 3.5 Abdullah Haidery hits six to Umair Haidery
+8. 3.6* Umair Haidery bowls a wide
+9. 3.6 Abdullah Haidery hits 1 run by running and gave strike to Altamash Khan
+
+Innings total: Anas 48/2 after 3.0 overs (18 legal balls).
+Extras recorded: 3 wide runs; 1 no-balls.
+Batting scorecard:
+- 1. Anas Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 1. Mohsin: 14 runs, 7 balls, 1 fours, 1 sixes, 1 dots — c Ashir b Hamza(Faiz)
+- 3. Faraz: 6 runs, 2 balls, 0 fours, 1 sixes, 0 dots — Bowled b Hamza(Faiz)
+- 2. Abdullah Haidery: 22 runs, 7 balls, 0 fours, 3 sixes, 0 dots — not out
+- 5. Saad Haidery: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+- 4. Altamash Khan: 2 runs, 3 balls, 0 fours, 0 sixes, 1 dots — not out
+- 7. Zaid Ansari: 0 runs, 0 balls, 0 fours, 0 sixes, 0 dots — did not bat
+Bowling scorecard:
+- Umair Haidery: 1.0 overs, 0 maidens, 24 runs, 0 wickets, 0 dots, 3 wide runs, 0 no-balls
+- Ashir: 1.0 overs, 0 maidens, 9 runs, 0 wickets, 1 dots, 0 wide runs, 0 no-balls
+- Shoeb sb: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Awez Ansari: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Mohammed Ali: 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+- Hamza(Faiz): 1.0 overs, 0 maidens, 15 runs, 2 wickets, 1 dots, 0 wide runs, 1 no-balls
+- Haidery Hamza : 0.0 overs, 0 maidens, 0 runs, 0 wickets, 0 dots, 0 wide runs, 0 no-balls
+ 
+Result: Anas won by 4 wickets
+Winner: Anas
+Match MVP awarded flag: yes
+
+==============================================================================
+

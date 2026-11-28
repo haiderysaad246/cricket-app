@@ -17,21 +17,36 @@ exports.index = async (req, res) => {
         const matchFilter = { status: 'completed', stage: { $ne: 'superover' } };
         if (tournamentId) matchFilter.tournamentId = tournamentId;
 
-        const matches = await Match.find(matchFilter)
-            .populate('team1TeamId', 'name logo')
-            .populate('team2TeamId', 'name logo')
-            .lean();
+        const matches = await Match.find(matchFilter).lean();
 
         // Load existing teams so we always prefer saved team docs
         const allTeams = await Team.find({}).lean();
         const teamsByName = new Map(allTeams.map(t => [t.name, t]));
         const teamsById = new Map(allTeams.map(t => [String(t._id), t]));
+        const tournamentTeamKeys = new Set();
+        if (tournamentId) {
+            const tournamentMatches = await Match.find({
+                tournamentId,
+                stage: { $ne: 'superover' },
+            }).select('team1TeamId team2TeamId team1.name team2.name').lean();
+            for (const match of tournamentMatches) {
+                for (const [teamKey, teamIdKey] of [['team1', 'team1TeamId'], ['team2', 'team2TeamId']]) {
+                    const teamId = match[teamIdKey];
+                    const teamName = match[teamKey]?.name;
+                    const team = teamId
+                        ? teamsById.get(String(teamId))
+                        : teamsByName.get(teamName);
+                    if (team) tournamentTeamKeys.add(String(team._id));
+                    else if (teamId) tournamentTeamKeys.add(String(teamId));
+                    else if (teamName) tournamentTeamKeys.add(teamName);
+                }
+            }
+        }
 
-        // Build a map of team stats keyed by teamId (use team document id if available, else team name fallback)
+        // Keep historical team keys even if their Team documents no longer exist.
         const stats = new Map();
 
-        const ensureTeam = (id, name, logo) => {
-            const key = id ? String(id) : name;
+        const ensureTeam = (key, id, name, logo) => {
             if (!stats.has(key)) stats.set(key, {
                 id: id || null,
                 name: name || 'Unknown',
@@ -54,33 +69,34 @@ exports.index = async (req, res) => {
         // Pre-populate stats map with all registered teams so newly created
         // teams appear in the Points table immediately (played=0 etc).
         allTeams.forEach((t) => {
-            ensureTeam(String(t._id), t.name, t.logo);
+            ensureTeam(String(t._id), String(t._id), t.name, t.logo);
         });
 
         for (const m of matches) {
-            const t1Key = m.team1TeamId ? String(m.team1TeamId._id) : (m.team1.name || 'Team1');
-            const t2Key = m.team2TeamId ? String(m.team2TeamId._id) : (m.team2.name || 'Team2');
-
-            // Prefer the saved Team document. Use populated team1TeamId/team2TeamId
-            // when present; otherwise try to match by team name to an existing Team.
-            let team1Doc = m.team1TeamId && m.team1TeamId._id ? m.team1TeamId : null;
-            let team2Doc = m.team2TeamId && m.team2TeamId._id ? m.team2TeamId : null;
-            if (!team1Doc) team1Doc = teamsByName.get(m.team1.name) || null;
-            if (!team2Doc) team2Doc = teamsByName.get(m.team2.name) || null;
-
-            // Exclude matches where either side is not a registered Team
-            if (!team1Doc || !team2Doc) continue;
-
+            // Historical match documents can outlive their Team documents.
+            // Keep their embedded names and match-time IDs so those results
+            // still contribute to the tournament table without linking to a
+            // missing team page.
+            const team1Doc = m.team1TeamId
+                ? teamsById.get(String(m.team1TeamId))
+                : teamsByName.get(m.team1.name) || null;
+            const team2Doc = m.team2TeamId
+                ? teamsById.get(String(m.team2TeamId))
+                : teamsByName.get(m.team2.name) || null;
             const team1Name = team1Doc ? (team1Doc.name || m.team1.name) : m.team1.name;
             const team2Name = team2Doc ? (team2Doc.name || m.team2.name) : m.team2.name;
             const team1Logo = team1Doc ? (team1Doc.logo || null) : null;
             const team2Logo = team2Doc ? (team2Doc.logo || null) : null;
 
-            const t1KeyFinal = team1Doc && team1Doc._id ? String(team1Doc._id) : t1Key;
-            const t2KeyFinal = team2Doc && team2Doc._id ? String(team2Doc._id) : t2Key;
+            const t1KeyFinal = team1Doc
+                ? String(team1Doc._id)
+                : (m.team1TeamId ? String(m.team1TeamId) : team1Name);
+            const t2KeyFinal = team2Doc
+                ? String(team2Doc._id)
+                : (m.team2TeamId ? String(m.team2TeamId) : team2Name);
 
-            const team1 = ensureTeam(t1KeyFinal, team1Name, team1Logo);
-            const team2 = ensureTeam(t2KeyFinal, team2Name, team2Logo);
+            const team1 = ensureTeam(t1KeyFinal, team1Doc ? String(team1Doc._id) : null, team1Name, team1Logo);
+            const team2 = ensureTeam(t2KeyFinal, team2Doc ? String(team2Doc._id) : null, team2Name, team2Logo);
 
             // Update played
             team1.played += 1;
@@ -117,18 +133,20 @@ exports.index = async (req, res) => {
         }
 
         // Convert map to array and compute points and NRR
-        const table = Array.from(stats.values()).map((t) => {
-            const points = (t.wins * 2) + (t.ties * 1);
-            const oversFaced = t.ballsFaced / 6;
-            const oversBowled = t.ballsBowled / 6;
-            const nrr = ((oversFaced > 0 ? t.runsFor / oversFaced : 0) - (oversBowled > 0 ? t.runsAgainst / oversBowled : 0));
-            return {
-                ...t,
-                points,
-                netRuns: t.runsFor - t.runsAgainst,
-                nrr: Number.isFinite(nrr) ? Number(nrr.toFixed(3)) : 0,
-            };
-        });
+        const table = Array.from(stats.entries())
+            .filter(([key]) => !tournamentId || tournamentTeamKeys.has(key))
+            .map(([, t]) => {
+                const points = (t.wins * 2) + (t.ties * 1);
+                const oversFaced = t.ballsFaced / 6;
+                const oversBowled = t.ballsBowled / 6;
+                const nrr = ((oversFaced > 0 ? t.runsFor / oversFaced : 0) - (oversBowled > 0 ? t.runsAgainst / oversBowled : 0));
+                return {
+                    ...t,
+                    points,
+                    netRuns: t.runsFor - t.runsAgainst,
+                    nrr: Number.isFinite(nrr) ? Number(nrr.toFixed(3)) : 0,
+                };
+            });
 
         // Sort: points desc, nrr desc, wins desc
         table.sort((a, b) => {

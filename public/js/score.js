@@ -1732,7 +1732,7 @@ function abortInput() {
                         navStack = ['main'];
                         renderScorePad();
                         persistLocalState();
-                    }, !stagedRunout.isNoBall);
+                    }, true);
                 }
             });
         });

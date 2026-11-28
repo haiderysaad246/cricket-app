@@ -245,6 +245,20 @@ const start = async (overs = 10) => { const id = newMatch(overs); const a = api(
         t.bowler(id, 2, { balls: 3, runs: 2, wickets: 1 }); t.bowler(id, 1, { balls: 0, runs: 0, wickets: 0 }); t.sums(id);
     });
 
+    await test('B11 run-out on a no-ball counts as one ball while still adding the no-ball extra', async (t) => {
+        const { id, a } = await start(1);
+        const r = await a.out('runout', 1, 3, { runoutRuns: 2, isNoBall: true, fielderId: BID(5) });
+        t.eq(r.code, 200, 'no-ball run out accepted');
+        for (let i = 0; i < 5; i++) await a.ball('dot');
+
+        const match = M(id);
+        t.eq([match.team1.totalRuns, match.team1.extraNoBalls, match.team1.legalBalls, match.team1.wickets], [3, 1, 6, 1], 'team totals after the no-ball run out and five legal balls');
+        t.eq([match.team1.batting[0].runs, match.team1.batting[0].balls], [2, 1], 'dismissed batter receives completed runs and faces a ball');
+        t.bowler(id, 1, { balls: 6, runs: 3, wickets: 0, noBalls: 1, overs: 1 });
+        t.eq([match.ballEvents[0].over, match.ballEvents[0].ball, match.ballEvents[0].legal], [1, 1, true], 'recorded event is a counted ball');
+        t.eq(match.currentInnings, 'team2', 'six counted balls complete the innings');
+    });
+
     // ============================================================ C. FULL MATCH -> career stats (independent oracle)
     await test('C1 FULL 2-over MATCH with a split over AND a wrong-bowler fix: career bowling stats == independent ball-by-ball ledger', async (t) => {
         const id = newMatch(2); const a = api(id); await a.open(1, 2, 1);
@@ -281,9 +295,9 @@ const start = async (overs = 10) => { const id = newMatch(overs); const a = api(
         w.document.querySelector('.turf-stat-tab').click();
         const board = [...w.document.querySelectorAll('#turfStatsContent tbody tr')].map((tr) => [tr.querySelector('.scorecard-player-name').textContent, tr.querySelector('td:last-child').textContent]);
         t.eq(board.sort((x, y) => x[0].localeCompare(y[0])), [['B2', '1'], ['B4', '1']], 'Most Wickets: B2 and B4 only');
-        // MVP: wicket points go to B2/B4, nothing to B1/B3
+        // MVP: B2/B4 earn wicket points; B1 has no positive points and B3 did not bowl.
         const mvp = Object.fromEntries(computeMVP(M(id)).map((p) => [p.name, p.bowlingPts]));
-        t.ok(mvp.B2 > 0 && mvp.B4 > 0 && !mvp.B1 && !mvp.B3, 'MVP bowling points: ' + JSON.stringify({ B1: mvp.B1, B2: mvp.B2, B3: mvp.B3, B4: mvp.B4 }));
+        t.ok(mvp.B2 > 0 && mvp.B4 > 0 && mvp.B1 <= 0 && !mvp.B3, 'MVP bowling points: ' + JSON.stringify({ B1: mvp.B1, B2: mvp.B2, B3: mvp.B3, B4: mvp.B4 }));
         // turf end: no double counting
         db.turfs.set('T1', { _id: 'T1', status: 'active' });
         await call(ctrl.endTurf, 'T1', {});

@@ -89,19 +89,6 @@
             if (!outRow || outRow.status === "out" || outRow.status === "retired") {
                 return { ok: false, error: "invalid_non_striker" };
             }
-            team.wickets += 1;
-            outRow.status = "out";
-            const bowlerName = findRow(team.bowling, team.currentBowlerId)?.name || "Bowler";
-            outRow.dismissalText = `Run Out (${bowlerName})`;
-            team.nonStrikerId = body.newBatsmanId || null;
-            const newRow = body.newBatsmanId ? findRow(team.batting, body.newBatsmanId) : null;
-            if (newRow && newRow.status === "yet_to_bat") {
-                newRow.status = "batting";
-                stampBattingOrder(newRow, team);
-            }
-            autoSwitchInnings(match);
-            maybeDeclareResult(match);
-            return { ok: true };
         }
         // Remember this bowler's figures before his first delivery of the over, so a
         // "wrong bowler" fix can move only what he bowled in this over.
@@ -143,7 +130,21 @@
         let legal = false;
         let creditedWicket = false;
         const runValues = { dot: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, one_nr: 1 };
-        if (Object.prototype.hasOwnProperty.call(runValues, type)) {
+        if (type === "mankad") {
+            team.wickets += 1;
+            nonStriker.status = "out";
+            nonStriker.dismissalText = `Run Out (${bowler.name})`;
+            team.nonStrikerId = body.newBatsmanId || null;
+            const newRow = body.newBatsmanId ? findRow(team.batting, body.newBatsmanId) : null;
+            if (newRow && newRow.status === "yet_to_bat") {
+                newRow.status = "batting";
+                stampBattingOrder(newRow, team);
+            }
+            legal = true;
+            team.legalBalls += 1;
+            bowler.balls += 1;
+            team.currentOverBalls.push("W");
+        } else if (Object.prototype.hasOwnProperty.call(runValues, type)) {
             const runs = runValues[type];
             legal = true;
             striker.runs += runs;
@@ -205,8 +206,13 @@
                 const runs = Math.max(0, Number(body.runoutRuns || 0));
                 const noBall = !!body.isNoBall;
                 const total = noBall ? runs + 1 : runs;
-                if (noBall) team.extraNoBalls += 1;
-                else { legal = true; team.legalBalls += 1; bowler.balls += 1; }
+                if (noBall) {
+                    team.extraNoBalls += 1;
+                    bowler.noBalls = (bowler.noBalls || 0) + 1;
+                }
+                legal = true;
+                team.legalBalls += 1;
+                bowler.balls += 1;
                 team.totalRuns += total;
                 bowler.runs += total;
                 striker.runs += runs;

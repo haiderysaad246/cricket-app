@@ -405,6 +405,26 @@ async function playOneOverMatch(mid) {
         t.ok(Math.abs(plain - changed) < 1e-9, 'B1 bowling points: ' + plain.toFixed(3) + ' without a change vs ' + changed.toFixed(3) + ' after replacing an opener at 0/0 (same 5 wickets)');
     });
 
+    await test('24 MVP: bowling 36 runs from 6 balls gives a negative bowling score', async (t) => {
+        const id = newMatch(1);
+        const match = M(id);
+        match.team1.legalBalls = 6;
+        match.team1.totalRuns = 36;
+        match.team1.batting[0].runs = 36;
+        match.team1.batting[0].balls = 6;
+        match.team1.batting[0].status = 'not_out';
+        match.team1.bowling[0].balls = 6;
+        match.team1.bowling[0].runs = 36;
+
+        const serverBowler = computeMVP(match).find((player) => player.name === 'B1');
+        const w = new JSDOM('', { runScripts: 'outside-only' }).window;
+        w.eval(fs.readFileSync(path.join(ROOT, 'public/js/mvp.js'), 'utf8'));
+        const clientBowler = w.CricketMVP.computeMVP(clone(match)).find((player) => player.name === 'B1');
+        t.eq(serverBowler.bowlingPts, -3, 'server bowling points use 6 runs per over as the no-comparison baseline');
+        t.eq(clientBowler.bowlingPts, serverBowler.bowlingPts, 'client and server bowling points match');
+        w.close();
+    });
+
     // ---------------------------------------------------------------- report
     let failed = 0;
     for (const r of results) {

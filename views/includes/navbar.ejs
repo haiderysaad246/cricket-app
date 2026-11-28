@@ -33,7 +33,7 @@
       <i class="fa-solid fa-shield-halved nav-icon"></i>
       <span class="nav-label">Teams</span>
     </a>
-    <a class="nav-item <%= currentPath === '/points' ? 'active' : '' %>" href="/points">
+    <a class="nav-item <%= currentPath === '/points' ? 'active' : '' %>" href="<%= typeof tournament !== 'undefined' && tournament ? '/points?tournament=' + tournament._id : '/points' %>">
       <i class="fa-solid fa-list-ol nav-icon"></i>
       <span class="nav-label">Points</span>
     </a>

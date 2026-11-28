@@ -125,9 +125,13 @@ function computeMVP(match) {
             if (row.maidens > 0) {
                 p.bowlingPts += (row.maidens / maidensPerWkt) * (baseWkt / 10);
             }
-            const teamRunsPerBall = team.legalBalls > 0 ? team.totalRuns / team.legalBalls : 0;
-            if (row.balls > 0 && teamRunsPerBall > 0) {
-                const parConceded = row.balls * teamRunsPerBall;
+            // Exclude this bowler from par; use 6 runs per over if there is no comparison.
+            const otherBowlers = team.bowling.filter((other) => other !== row && other.balls > 0);
+            const otherBalls = otherBowlers.reduce((sum, other) => sum + other.balls, 0);
+            const otherRuns = otherBowlers.reduce((sum, other) => sum + other.runs, 0);
+            const parRunsPerBall = otherBalls > 0 ? otherRuns / otherBalls : 1;
+            if (row.balls > 0) {
+                const parConceded = row.balls * parRunsPerBall;
                 if (row.runs > parConceded) p.bowlingPts -= (row.runs - parConceded) / 10;
             }
         });

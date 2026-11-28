@@ -184,15 +184,16 @@ function ballSentence(team, body) {
 function appendBallEvent(match, innings, body, beforeTeam) {
     if (!match.ballEvents) match.ballEvents = [];
     const legalBalls = beforeTeam.legalBalls || 0;
+    const noBallRunoutCountsAsBall = body.type === "out" && body.outType === "runout" && !!body.isNoBall;
     const recordedPayload = { ...body };
     delete recordedPayload.clientActionId;
     match.ballEvents.push({
         innings,
         over: Math.floor(legalBalls / 6) + 1,
         ball: legalBalls % 6 + 1,
-        legal: body.type !== "retire" && body.type !== "wide" && body.type !== "noball" &&
-            body.type !== "mankad" && !(body.type === "out" && body.isWide) && !(body.type === "out" && body.isNoBall),
-        delivery: body.type !== "retire" && body.type !== "mankad",
+        legal: noBallRunoutCountsAsBall || (body.type !== "retire" && body.type !== "wide" && body.type !== "noball" &&
+            !(body.type === "out" && body.isWide) && !(body.type === "out" && body.isNoBall)),
+        delivery: body.type !== "retire",
         sentence: ballSentence(beforeTeam, body),
         payload: JSON.parse(JSON.stringify(recordedPayload)),
         striker: playerName(beforeTeam, beforeTeam.strikerId),
