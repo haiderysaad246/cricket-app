@@ -639,12 +639,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function checkOverAndPromptBowler() {
-        if (!team) return;
-        const storageKey = 'bowlerPrompted_' + matchId + '_' + match.currentInnings;
+        if (!team || bowlerPromptOpen) return;
+        const storageKey = 'bowlerSelected_' + matchId + '_' + match.currentInnings;
         if (team.legalBalls > 0 && team.legalBalls % 6 === 0 && !isInningsOver(team)) {
             const lastPromptedBalls = sessionStorage.getItem(storageKey);
             if (String(team.legalBalls) !== lastPromptedBalls) {
-                sessionStorage.setItem(storageKey, String(team.legalBalls));
                 promptNextBowler();
             }
         } else {
@@ -2123,6 +2122,7 @@ scorePadCloseBtn.addEventListener('click', () => {
                     bowlerId: id,
                     repeatBowler: selection.repeatBowler === true,
                 });
+                sessionStorage.setItem('bowlerSelected_' + matchId + '_' + match.currentInnings, String(team.legalBalls));
                 cancelBtn.style.display = '';
                 closeBtn.style.display = '';
                 bowlerPromptOpen = false;

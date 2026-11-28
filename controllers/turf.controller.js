@@ -1414,8 +1414,8 @@ async function aggregateTurfStats(turfId) {
         bw.dotBallPercentage = bw.ballsBowled > 0 ? Number(((bw.dots / bw.ballsBowled) * 100).toFixed(2)) : 0;
         await player.save();
     }
-    // Turf MVP: rank combined points only among players who earned at
-    // least one Match MVP in this turf.
+    // Turf MVP: rank every participant by batting, bowling, and fielding
+    // points accumulated across all completed matches in this turf.
     const turfMvp = computeSessionMVP(matches)[0];
     if (turfMvp) {
         await Player.findByIdAndUpdate(turfMvp.id, { $inc: { turfMvpCount: 1 } });

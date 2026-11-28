@@ -88,7 +88,17 @@
                     const playerSR = (row.runs / row.balls) * 100;
                     if (playerSR >= teamSR) sr = (playerSR / teamSR) * srPct * basic;
                 }
-                p.battingPts += basic + sr;
+                let slowPenalty = 0;
+                if (row.balls > 0 && teamSR > 0) {
+                    const parRuns = (row.balls * teamSR) / 100;
+                    if (row.runs < parRuns) slowPenalty = (parRuns - row.runs) / 10;
+                }
+                let outPenalty = 0;
+                if (row.status === 'out' && row.dismissalText !== 'Retired Out' && row.balls > 0) {
+                    if (row.runs === 0) outPenalty = 0.25;
+                    else if (row.runs < 5) outPenalty = 0.1;
+                }
+                p.battingPts += basic + sr - slowPenalty - outPenalty;
             });
 
             // --- Wickets: base points by the dismissed batter's position ---
@@ -133,6 +143,11 @@
                 }
                 if (row.maidens > 0) {
                     p.bowlingPts += (row.maidens / maidensPerWkt) * (baseWkt / 10);
+                }
+                const teamRunsPerBall = team.legalBalls > 0 ? team.totalRuns / team.legalBalls : 0;
+                if (row.balls > 0 && teamRunsPerBall > 0) {
+                    const parConceded = row.balls * teamRunsPerBall;
+                    if (row.runs > parConceded) p.bowlingPts -= (row.runs - parConceded) / 10;
                 }
             });
         });
@@ -229,5 +244,39 @@
     });
     document.addEventListener('match:updated', (e) => render(e.detail));
 
-    window.CricketMVP = { computeMVP, getMatchMVPs };
+        function computeSessionMVP(matches) {
+        const totals = new Map();
+        const ordered = matches
+            .filter((match) => match.status === 'completed')
+            .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+        for (const match of ordered) {
+            const ranked = computeMVP(match);
+            const potm = getMatchMVPs(match, ranked)[0] || null;
+            ranked.forEach((player) => {
+                if (!totals.has(player.id)) {
+                    totals.set(player.id, {
+                        id: player.id, name: player.name, image: player.image,
+                        battingPts: 0, bowlingPts: 0, fieldingPts: 0, matchMvpCount: 0,
+                    });
+                }
+                const t = totals.get(player.id);
+                t.battingPts += player.battingPts;
+                t.bowlingPts += player.bowlingPts;
+                t.fieldingPts += player.fieldingPts;
+                if (potm && potm.id === player.id) t.matchMvpCount += 1;
+            });
+        }
+        return Array.from(totals.values())
+            .map((t) => ({
+                id: t.id, name: t.name, image: t.image,
+                matchMvpCount: t.matchMvpCount,
+                battingPts: t.battingPts,
+                bowlingPts: t.bowlingPts,
+                fieldingPts: t.fieldingPts,
+                totalPts: t.battingPts + t.bowlingPts + t.fieldingPts,
+            }))
+            .sort((a, b) => (b.totalPts - a.totalPts) || (b.matchMvpCount - a.matchMvpCount));
+    }
+
+    window.CricketMVP = { computeMVP, getMatchMVPs, computeSessionMVP };
 })();

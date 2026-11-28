@@ -27,7 +27,7 @@ const match = {
     ],
 };
 
-const tabs = ['highestscore', 'leastconceded', 'extras'];
+const tabs = ['runs', 'highestscore', 'leastconceded', 'extras'];
 const dom = new JSDOM(`<body>
     <div id="turfStatTabs">${tabs.map((stat) => `<button class="turf-stat-tab" data-stat="${stat}"></button>`).join('')}</div>
     <div id="turfMatchesPanel"></div><div id="turfStatsPanel"></div><div id="turfStatsContent"></div>
@@ -35,6 +35,15 @@ const dom = new JSDOM(`<body>
     </body>`, { runScripts: 'outside-only' });
 const { window } = dom;
 window.TURF_MATCHES = [match];
+window.TURF_MATCHES.push({
+    status: 'completed',
+    team1: {
+        batting: [{ id: 'batter-1', name: 'Top Batter', image: '', runs: 10, balls: 15, fours: 1, sixes: 0, status: 'not_out' }],
+        bowling: [],
+    },
+    team2: { batting: [], bowling: [] },
+    ballEvents: [],
+});
 window.eval(fs.readFileSync(path.join(root, 'public/js/turf-stats.js'), 'utf8'));
 
 function firstStatRow(stat) {
@@ -44,6 +53,10 @@ function firstStatRow(stat) {
 }
 
 try {
+    const runs = firstStatRow('runs');
+    assert.strictEqual(runs[1], '55');
+    assert.strictEqual(runs[2], '97');
+
     const highest = firstStatRow('highestscore');
     assert.strictEqual(highest[1], '87');
     assert.strictEqual(highest[2], '40');

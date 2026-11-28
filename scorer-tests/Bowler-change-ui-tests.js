@@ -78,6 +78,20 @@ const start = async () => { const id = newMatch(); await api(id).open(1, 2, 1); 
         synced(t, ui, id, 'after prompt'); t.eq(row(ui, 'B1').slice(1), [6, 0, 0, 6, 1, 1], 'B1 maiden over');
     });
 
+    await test('UB6 browser Back before choosing a bowler: reopening the match prompts again', async (t, bootUi) => {
+        const id = await start(); const firstUi = await bootUi(id);
+        for (let i = 0; i < 6; i++) await firstUi.run('dot');
+        t.ok(firstUi.pickerOpen() && /Next Over/.test(firstUi.pickerTitle()), 'first next-over prompt appeared');
+        firstUi.window.sessionStorage.setItem(`bowlerPrompted_${id}_team1`, '6');
+        firstUi.close();
+
+        const reopenedUi = await bootUi(id);
+        t.ok(reopenedUi.pickerOpen() && /Next Over/.test(reopenedUi.pickerTitle()), 'prompt reappears after reopening, ignoring the stale prompt marker');
+        reopenedUi.pick('B2'); await reopenedUi.settle();
+        t.ok(!reopenedUi.pickerOpen(), 'picker closes after selecting the next bowler');
+        synced(t, reopenedUi, id, 'after reopening and selecting bowler');
+    });
+
     let failed = 0;
     for (const r of results) { const ok = !r.fails.length; if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${r.name}`); r.fails.forEach((f) => console.log('        - ' + f)); }
     console.log(`\n${results.length - failed}/${results.length} browser scenarios passed`);

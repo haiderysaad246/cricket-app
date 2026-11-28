@@ -993,6 +993,12 @@
     .scorecard-table thead th:not(.col-player),
     .scorecard-table td:not(.col-player) { width: 13%; min-width: 30px; max-width: 30px; }
 
+    .turf-stats-runs-table { width: 100%; min-width: 0; table-layout: fixed; }
+    .turf-stats-runs-table thead th.col-player,
+    .turf-stats-runs-table td.col-player { width: 52%; max-width: 52%; }
+    .turf-stats-runs-table thead th:not(.col-player),
+    .turf-stats-runs-table td:not(.col-player) { width: 24%; min-width: 0; max-width: none; }
+
     .scorecard-player-cell { gap: 7px; min-width: 0; }
     .scorecard-player-cell .scorecard-pic-wrap { flex-shrink: 0; }
     .scorecard-player-cell .scorecard-pic { width: 26px; height: 26px; flex-shrink: 0; }

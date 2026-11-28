@@ -97,6 +97,19 @@
                 } catch (e) { /* skip a malformed match rather than breaking the whole page */ }
             }
         });
+        if (window.CricketMVP && window.CricketMVP.computeSessionMVP) {
+            try {
+                const session = new Map(window.CricketMVP.computeSessionMVP(matches).map((s) => [s.id, s]));
+                players.forEach((p, id) => {
+                    const s = session.get(id);
+                    p.mvpPts = s ? s.totalPts : 0;
+                    p.matchMvpCount = s ? s.matchMvpCount : 0;
+                    p.battingMvpPts = s ? s.battingPts : 0;
+                    p.bowlingMvpPts = s ? s.bowlingPts : 0;
+                    p.fieldingMvpPts = s ? s.fieldingPts : 0;
+                });
+            } catch (e) { /* keep per-match totals if session calc fails */ }
+        }
         return Array.from(players.values());
     }
 
@@ -108,11 +121,18 @@
 
     const STAT_DEFS = {
         mvp: {
-            title: 'MVP Leaderboard', unit: 'Pts', filter: (p) => p.matchMvpCount > 0,
+            title: 'MVP Leaderboard', unit: 'Pts', filter: (p) => p.mvpPts !== 0 || p.matchMvpCount > 0,
             sort: (a, b) => (b.mvpPts - a.mvpPts) || (b.matchMvpCount - a.matchMvpCount),
             value: (p) => fmt(p.mvpPts),
         },
-        runs: { title: 'Most Runs', unit: 'Runs', filter: (p) => p.runs > 0, sort: (a, b) => b.runs - a.runs, value: (p) => p.runs },
+        runs: {
+            title: 'Most Runs',
+            unit: 'Runs',
+            filter: (p) => p.runs > 0,
+            sort: (a, b) => b.runs - a.runs,
+            value: (p) => p.runs,
+            leadingColumns: [{ header: 'Balls Faced', value: (p) => p.balls }],
+        },
         highestscore: {
             title: 'Highest Individual Batting Score',
             unit: 'Runs',
@@ -182,7 +202,7 @@
 
         if (!rows.length) {
             const message = kind === 'mvp'
-                ? 'No players have earned Match MVP yet.'
+                ? 'No MVP points have been recorded yet.'
                 : 'No data yet for this stat.';
             statsContent.innerHTML = `<p style="text-align:center;color:#9ca3af;">${message}</p>`;
             return;
@@ -192,11 +212,12 @@
             <div class="scorecard-block">
                 <h3 class="scorecard-section-title">${def.title}</h3>
                 <div class="scorecard-table-wrap">
-                    <table class="scorecard-table">
+                    <table class="scorecard-table turf-stats-table${kind === 'runs' ? ' turf-stats-runs-table' : ''}">
                         <thead>
                             <tr>
                                 <th class="col-player">Player</th>
-                                ${kind === 'mvp' ? '<th>Match MVPs</th><th>Points</th>' : `<th>${def.unit}</th>`}
+                                ${(def.leadingColumns || []).map((column) => `<th>${column.header}</th>`).join('')}
+                                ${kind === 'mvp' ? '<th>Match MVPs</th><th>Bat</th><th>Bowl</th><th>Field</th><th>Total</th>' : `<th>${def.unit}</th>`}
                                 ${(def.extraColumns || []).map((column) => `<th>${column.header}</th>`).join('')}
                             </tr>
                         </thead>
@@ -212,8 +233,9 @@
                                             <span class="scorecard-player-name">${p.name}</span>
                                         </div>
                                     </td>
+                                    ${(def.leadingColumns || []).map((column) => `<td>${column.value(p)}</td>`).join('')}
                                     ${kind === 'mvp'
-                                        ? `<td class="mvp-total">${p.matchMvpCount}</td><td class="mvp-total">${def.value(p)}</td>`
+                                        ? `<td class="mvp-total">${p.matchMvpCount}</td><td class="mvp-total">${fmt(p.battingMvpPts || 0)}</td><td class="mvp-total">${fmt(p.bowlingMvpPts || 0)}</td><td class="mvp-total">${fmt(p.fieldingMvpPts || 0)}</td><td class="mvp-total">${def.value(p)}</td>`
                                         : `<td class="mvp-total">${def.value(p)}</td>`}
                                     ${(def.extraColumns || []).map((column) => `<td>${column.value(p)}</td>`).join('')}
                                 </tr>`).join('')}
