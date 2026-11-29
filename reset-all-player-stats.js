@@ -41,7 +41,7 @@ const zeroStatBlock = {
 
 async function run() {
     await mongoose.connect(MONGO_URL);
-    console.log("Connected to:", MONGO_URL);
+    console.log("Connected to MongoDB.");
 
     const result = await Player.updateMany(
         {},
@@ -55,7 +55,8 @@ async function run() {
                 tournamentMvpAppliedIds: [],
             },
             $unset: { tclStats: 1 },
-        }
+        },
+        { strict: false }
     );
 
     await Match.updateMany(

@@ -2,6 +2,8 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const Match = require("./models/matches");
 const Player = require("./models/player.model");
+const Tournament = require("./models/tcl.model");
+const Turf = require("./models/turfs");
 const { computeMVP, computeSessionMVP } = require("./utils/mvp");
 
 const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/cricket";
@@ -49,7 +51,7 @@ function getPlayerStats(statsByPlayer, id) {
     return statsByPlayer.get(playerId);
 }
 
-function addMatchStats(match, statsByPlayer, matchMvpCounts) {
+function addMatchStats(match, statsByPlayer, matchMvpCounts, matchMvpIds) {
     for (const teamKey of ["team1", "team2"]) {
         const team = match[teamKey];
         if (!team) continue;
@@ -99,6 +101,8 @@ function addMatchStats(match, statsByPlayer, matchMvpCounts) {
     if (ranked.length) {
         const mvpId = String(ranked[0].id);
         matchMvpCounts.set(mvpId, (matchMvpCounts.get(mvpId) || 0) + 1);
+        if (!matchMvpIds.has(mvpId)) matchMvpIds.set(mvpId, []);
+        matchMvpIds.get(mvpId).push(String(match._id));
     }
 }
 
@@ -132,16 +136,37 @@ function finishStats(statsByPlayer) {
 async function run() {
     await mongoose.connect(MONGO_URL);
     try {
-        const [matches, players] = await Promise.all([
+        const [matches, players, awardedTournaments, endedTurfs] = await Promise.all([
             Match.find({ status: "completed" }).lean(),
             Player.find({}, "_id").lean(),
+            Tournament.find({ turfMvpAwarded: true }).select("_id").lean(),
+            Turf.find({ status: "ended" }).select("_id").lean(),
+        ]);
+        const awardedSessions = new Set([
+            ...awardedTournaments.map((tournament) => `tournament:${tournament._id}`),
+            ...endedTurfs.map((turf) => `turf:${turf._id}`),
         ]);
         const statsByPlayer = new Map();
         const matchMvpCounts = new Map();
+        const matchIdsByPlayer = new Map();
+        const matchMvpIds = new Map();
+        const tournamentIdsByMvp = new Map();
         const sessions = new Map();
 
         for (const match of matches) {
-            addMatchStats(match, statsByPlayer, matchMvpCounts);
+            addMatchStats(match, statsByPlayer, matchMvpCounts, matchMvpIds);
+
+            const matchKey = String(match._id);
+            const participantIds = new Set(["team1", "team2"].flatMap((teamKey) =>
+                [...(match[teamKey].batting || []), ...(match[teamKey].bowling || [])]
+                    .map((row) => row.id)
+                    .filter(Boolean)
+                    .map(String)
+            ));
+            for (const playerId of participantIds) {
+                if (!matchIdsByPlayer.has(playerId)) matchIdsByPlayer.set(playerId, []);
+                matchIdsByPlayer.get(playerId).push(matchKey);
+            }
 
             const sessionId = match.tournamentId
                 ? `tournament:${match.tournamentId}`
@@ -154,11 +179,16 @@ async function run() {
 
         finishStats(statsByPlayer);
         const turfMvpCounts = new Map();
-        for (const sessionMatches of sessions.values()) {
+        for (const [sessionId, sessionMatches] of sessions) {
+            if (!awardedSessions.has(sessionId)) continue;
             const winner = computeSessionMVP(sessionMatches)[0];
             if (winner) {
                 const playerId = String(winner.id);
                 turfMvpCounts.set(playerId, (turfMvpCounts.get(playerId) || 0) + 1);
+                if (sessionId.startsWith("tournament:")) {
+                    if (!tournamentIdsByMvp.has(playerId)) tournamentIdsByMvp.set(playerId, []);
+                    tournamentIdsByMvp.get(playerId).push(sessionId.slice("tournament:".length));
+                }
             }
         }
 
@@ -172,6 +202,9 @@ async function run() {
                             turfStats: statsByPlayer.get(playerId) || createStats(),
                             matchMvpCount: matchMvpCounts.get(playerId) || 0,
                             turfMvpCount: turfMvpCounts.get(playerId) || 0,
+                            statsAppliedMatchIds: matchIdsByPlayer.get(playerId) || [],
+                            mvpAppliedMatchIds: matchMvpIds.get(playerId) || [],
+                            tournamentMvpAppliedIds: tournamentIdsByMvp.get(playerId) || [],
                         },
                     },
                 },
@@ -184,6 +217,17 @@ async function run() {
         if (APPLY && operations.length) {
             const result = await Player.bulkWrite(operations);
             console.log(`Updated ${result.modifiedCount} player profile(s).`);
+            const matchResult = await Match.updateMany(
+                { status: "completed" },
+                {
+                    $set: {
+                        "team1.statsAggregated": true,
+                        "team2.statsAggregated": true,
+                        mvpAwarded: true,
+                    },
+                }
+            );
+            console.log(`Marked ${matchResult.modifiedCount} completed match record(s) as applied.`);
         } else {
             console.log("Dry run only; no player profiles were changed.");
             console.log("Run with --apply to save the rebuilt stats.");
