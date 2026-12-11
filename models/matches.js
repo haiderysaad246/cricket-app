@@ -14,6 +14,12 @@ const battingRowSchema = new Schema({
     status: { type: String, enum: ["yet_to_bat", "batting", "out", "retired"], default: "yet_to_bat" },
     dismissalText: { type: String, default: null },
     battingOrder: { type: Number, default: null },
+    isSubstitute: { type: Boolean, default: false },
+    inSubstitution: { type: Boolean, default: false },
+    inningsCount: { type: Number, default: 1 },
+    outCount: { type: Number, default: 0 },
+    reentryEligible: { type: Boolean, default: false },
+    reentryWaitForId: { type: Schema.Types.ObjectId, ref: "players", default: null },
 }, { _id: false });
 
 const bowlingRowSchema = new Schema({
@@ -31,6 +37,9 @@ const bowlingRowSchema = new Schema({
     wickets: { type: Number, default: 0 },
     wicketStreak: { type: Number, default: 0 },
     hatTrick: { type: Boolean, default: false },
+    isSubstitute: { type: Boolean, default: false },
+    inSubstitution: { type: Boolean, default: false },
+    wrongBowlerOnly: { type: Boolean, default: false },
 }, { _id: false });
 
 const teamStateSchema = new Schema({

@@ -43,6 +43,105 @@ async function substituteBatterIsAddedToThisMatchOnly() {
         const scoredMatch = ui.screen();
         assert(scoredMatch.team1.strikerId === reserve.id, 'substitute profile ID was not used for batting');
         assert(scoredMatch.team1.batting.find((player) => player.id === reserve.id).runs === 4, 'substitute runs did not stay on their profile row');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
+        click(ui.doc.querySelector('[data-role="striker"]'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(!ui.offered().includes(reserve.name), 'current batter was available as a batting substitute');
+        click(ui.doc.getElementById('cardPickerCloseBtn'));
+        click(ui.doc.getElementById('cancelScoreSetup'));
+        await ui.changeBatters({ striker: 'A3' });
+        const replacedBatter = ui.screen().team1.batting.find((player) => player.id === reserve.id);
+        assert(replacedBatter.inSubstitution && replacedBatter.status === 'yet_to_bat', 'changed substitute batter was not returned to the substitution list');
+        assert(ui.screen().team1.batting.find((player) => player.id === 'a03').runs === 4, 'batter-change score transfer was not preserved');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
+        click(ui.doc.querySelector('[data-role="striker"]'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'changed substitute batter could not be selected again');
+        ui.pick(reserve.name);
+        click(ui.doc.querySelector('#scoreSetupForm [type="submit"]'));
+        await ui.settle();
+        assert(ui.screen().team1.strikerId === reserve.id, 'changed substitute batter could not return to the crease');
+        assert(ui.screen().team1.batting.find((player) => player.id === reserve.id).runs === 4, 'returned batter did not retain the moved score');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-choice="change"]'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(!ui.offered().includes(reserve.name), 'current batter was available as a substitute bowler');
+        click(ui.doc.getElementById('cardPickerCloseBtn'));
+
+        ui.padData('parent', 'out');
+        ui.padData('action', 'regularrunout');
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(!ui.offered().includes(reserve.name), 'current batter was available as a substitute fielder');
+        const activeBatterAsBowler = await invoke(ctrl.addSubstitute, id, { playerId: reserve.id, side: 'bowling' });
+        assert(activeBatterAsBowler.code === 409, 'server allowed the current batter to be added as a bowler');
+        assert(!ui.errors.length, 'unexpected page errors: ' + ui.errors.join('; '));
+    } finally {
+        ui.close();
+    }
+}
+
+async function dismissedBatterCanReenterFromSubstitutePicker() {
+    db.players.set(reservePlayer._id, reservePlayer);
+    const id = newMatch();
+    const match = M(id);
+    match.tournamentId = 'TCL1';
+    db.matches.set(id, JSON.stringify(match));
+    const initialized = await api(id).open(1, 2, 1);
+    assert(initialized.code === 200, 'could not initialize dismissed-batter re-entry test');
+    const added = await invoke(ctrl.addSubstitute, id, { playerId: reserve.id, side: 'batting' });
+    assert(added.code === 200, 'could not add the substitute batter');
+    const selected = await api(id).setup({ strikerId: reserve.id });
+    assert(selected.code === 200, 'could not select the substitute batter');
+    const ui = await boot(id);
+    const click = (element) => element.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+    try {
+        await ui.run('four');
+        await ui.bowled('A3');
+        assert(ui.screen().team1.batting.find((player) => player.id === reserve.id).status === 'out', 'substitute batter was not dismissed');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-choice="change"]'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'dismissed substitute batter was not available as a bowler');
+        click(ui.doc.getElementById('cardPickerCloseBtn'));
+
+        ui.padData('parent', 'out');
+        ui.padData('action', 'regularrunout');
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'dismissed substitute batter was not available as a fielder');
+        click(ui.doc.getElementById('cardPickerCloseBtn'));
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
+        click(ui.doc.querySelector('[data-role="striker"]'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(!ui.offered().includes(reserve.name), 'dismissed batter was available before the next batter was dismissed');
+        click(ui.doc.getElementById('cardPickerCloseBtn'));
+        click(ui.doc.getElementById('cancelScoreSetup'));
+
+        await ui.bowled('A4');
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
+        click(ui.doc.querySelector('[data-role="striker"]'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'dismissed batter was not available after the next batter was dismissed');
+        ui.pick(reserve.name);
+        await ui.settle();
+        click(ui.doc.querySelector('#scoreSetupForm [type="submit"]'));
+        await ui.settle();
+
+        let returningBatter = ui.screen().team1.batting.find((player) => player.id === reserve.id);
+        assert(ui.screen().team1.strikerId === reserve.id, 'dismissed batter could not re-enter as striker');
+        assert(returningBatter.status === 'batting', 're-entered batter was not marked as batting');
+        assert(returningBatter.runs === 4 && returningBatter.balls === 2, 're-entry did not preserve the batter existing figures');
+        assert(returningBatter.outCount === 1 && returningBatter.inningsCount === 2, 're-entry dismissal and innings counts were not retained');
+
+        await ui.run('dot');
+        returningBatter = ui.screen().team1.batting.find((player) => player.id === reserve.id);
+        assert(returningBatter.runs === 4 && returningBatter.balls === 3, 're-entered batter could not continue batting');
         assert(!ui.errors.length, 'unexpected page errors: ' + ui.errors.join('; '));
     } finally {
         ui.close();
@@ -74,6 +173,21 @@ async function substituteFielderCanBeSelectedForRunOut() {
         await ui.settle();
         assert(ui.screen().team1.bowling.some((player) => player.id === reserve.id), 'substitute fielder was not added to the fielding side');
         assert(ui.doc.getElementById('pendingRunoutCard').textContent.includes(reserve.name), 'pending run out did not retain the substitute fielder');
+
+        click(ui.doc.querySelector('[data-confirm-runout]'));
+        await ui.settle();
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
+        click(ui.doc.querySelector('[data-role="striker"]'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'substitute selected as a fielder was not available as a batter');
+        click(ui.doc.getElementById('cardPickerCloseBtn'));
+        click(ui.doc.getElementById('cancelScoreSetup'));
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-choice="change"]'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'substitute selected as a fielder was not available as a bowler');
         assert(!ui.errors.length, 'unexpected page errors: ' + ui.errors.join('; '));
     } finally {
         ui.close();
@@ -98,6 +212,88 @@ async function changeBowlerPickerOffersTclSubstitutes() {
         await ui.settle();
         assert(ui.screen().team1.currentBowlerId === reserve.id, 'substitute was not selected as the new bowler');
         assert(ui.screen().team1.bowling.some((player) => player.id === reserve.id), 'substitute bowling row was not added');
+        assert(!ui.errors.length, 'unexpected page errors: ' + ui.errors.join('; '));
+    } finally {
+        ui.close();
+    }
+}
+
+async function unusedSwitchedSubstituteBowlerCanBeReused() {
+    const secondReservePlayer = { ...reservePlayer, _id: 'c02', name: 'CPlayer2' };
+    const secondReserve = { id: secondReservePlayer._id, name: secondReservePlayer.name, image: secondReservePlayer.image };
+    db.players.set(reservePlayer._id, reservePlayer);
+    db.players.set(secondReservePlayer._id, secondReservePlayer);
+    const id = newMatch();
+    const match = M(id);
+    match.tournamentId = 'TCL1';
+    db.matches.set(id, JSON.stringify(match));
+    const initialized = await api(id).open(1, 2, 1);
+    assert(initialized.code === 200, 'could not initialize repeat-substitute bowler test');
+    const ui = await boot(id, [reserve, secondReserve]);
+    const click = (element) => element.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+    try {
+        const chooseSubstituteBowler = async (name) => {
+            click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+            click(ui.doc.querySelector('[data-picker-add-substitute]'));
+            assert(ui.offered().includes(name), `${name} was missing from the substitute picker`);
+            ui.pick(name);
+            await ui.settle();
+        };
+
+        await chooseSubstituteBowler(reserve.name);
+        assert(ui.screen().team1.currentBowlerId === reserve.id, 'first substitute was not selected as bowler');
+        await chooseSubstituteBowler(secondReserve.name);
+        assert(ui.screen().team1.currentBowlerId === secondReserve.id, 'second substitute was not selected as bowler');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'unused substitute bowler switched out was not available again');
+        ui.pick(reserve.name);
+        await ui.settle();
+        assert(ui.screen().team1.currentBowlerId === reserve.id, 'first substitute could not be selected again');
+        assert(ui.screen().team1.legalBalls === 0, 'bowler changes unexpectedly recorded a ball');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
+        click(ui.doc.querySelector('[data-role="striker"]'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(!ui.offered().includes(reserve.name), 'current bowler was available as a batting substitute');
+        const activeBowlerAsBatter = await invoke(ctrl.addSubstitute, id, { playerId: reserve.id, side: 'batting' });
+        assert(activeBowlerAsBatter.code === 409, 'server allowed the current bowler to be added as a batter');
+        assert(!ui.errors.length, 'unexpected page errors: ' + ui.errors.join('; '));
+    } finally {
+        ui.close();
+    }
+}
+
+async function normalBowlerChangesCanRepeatWithinOver() {
+    db.players.set(reservePlayer._id, reservePlayer);
+    const id = newMatch();
+    const match = M(id);
+    match.tournamentId = 'TCL1';
+    db.matches.set(id, JSON.stringify(match));
+    const initialized = await api(id).open(1, 2, 1);
+    assert(initialized.code === 200, 'could not initialize changed-bowler reuse test');
+    const ui = await boot(id, [reserve]);
+    const click = (element) => element.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+    try {
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        ui.pick(reserve.name);
+        await ui.settle();
+        await ui.run('dot');
+
+        assert(await ui.changeBowler('change', 'B2') === 'ok', 'could not change away from the substitute bowler');
+        assert(await ui.changeBowler('change', 'B3') === 'ok', 'browser blocked a second normal bowler change in the same over');
+        assert(M(id).team1.currentBowlerId === BID(3), 'second normal bowler change was not saved');
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-choice="change"]'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        assert(ui.offered().includes(reserve.name), 'switched-out substitute was not offered again during the same over');
+        ui.pick(reserve.name);
+        await ui.settle();
+        assert(ui.screen().team1.currentBowlerId === reserve.id, 'switched-out substitute could not be reselected');
+        assert(M(id).team1.legalBalls === 1, 'bowler changes unexpectedly recorded a ball');
         assert(!ui.errors.length, 'unexpected page errors: ' + ui.errors.join('; '));
     } finally {
         ui.close();
@@ -182,12 +378,17 @@ async function substituteStatsAreSavedToActualProfiles() {
     assert(addBowler.code === 200, 'could not add substitute bowler');
     const duplicate = await invoke(ctrl.addSubstitute, id, { playerId: batter._id, side: 'batting' });
     assert(duplicate.code === 409, 'endpoint allowed the same substitute to be added twice');
+    const duplicateBowler = await invoke(ctrl.addSubstitute, id, { playerId: bowler._id, side: 'bowling' });
+    assert(duplicateBowler.code === 409, 'endpoint allowed the same substitute bowler to be added twice');
     const storedMatch = M(id);
     storedMatch.tournamentId = null;
     db.matches.set(id, JSON.stringify(storedMatch));
     assert(M(id).team1.batting.some((row) => row.id === batter._id), 'batter was not placed in the batting roster');
+    assert(M(id).team2.bowling.some((row) => row.id === batter._id), 'batter was not mirrored in the opposite fielding roster');
     assert(M(id).team1.bowling.some((row) => row.id === bowler._id), 'bowler was not placed in the bowling roster');
+    assert(M(id).team2.batting.some((row) => row.id === bowler._id), 'bowler was not mirrored in the opposite batting roster');
     assert(!M(id).team2.batting.some((row) => row.id === batter._id), 'batter was added to the wrong side');
+    assert(!M(id).team1.batting.some((row) => row.id === bowler._id), 'bowler was added to the wrong batting side');
     assert(!M(id).team2.bowling.some((row) => row.id === bowler._id), 'bowler was added to the wrong side');
 
     const setupFirst = await invoke(ctrl.setupInnings, id, {
@@ -228,15 +429,21 @@ async function substituteStatsAreSavedToActualProfiles() {
 
 (async () => {
     await substituteBatterIsAddedToThisMatchOnly();
+    await dismissedBatterCanReenterFromSubstitutePicker();
     await substituteStatsAreSavedToActualProfiles();
     await substituteFielderCanBeSelectedForRunOut();
     await changeBowlerPickerOffersTclSubstitutes();
+    await unusedSwitchedSubstituteBowlerCanBeReused();
+    await normalBowlerChangesCanRepeatWithinOver();
     await completedOverBowlersRequireExplicitRepeatSelection();
     await turfPickerHasNoSubstituteAndEndpointRejectsIt();
     console.log('PASS  match-only substitute roster and profile selection');
+    console.log('PASS  dismissed batter can re-enter from the substitute picker');
     console.log('PASS  substitute batting and bowling stats persist to the actual profiles');
     console.log('PASS  substitute fielder selection for run-outs');
     console.log('PASS  change-bowler picker includes TCL substitutes');
+    console.log('PASS  unused switched substitute bowler can be selected repeatedly');
+    console.log('PASS  normal bowler changes and reselects can repeat within an over');
     console.log('PASS  one-over bowler picker and explicit repeat selection');
     console.log('PASS  Turf has no substitute option');
 })().catch((err) => {

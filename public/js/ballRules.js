@@ -15,6 +15,24 @@
         row.battingOrder = used.length ? Math.max(...used) + 1 : 1;
     }
 
+    function unlockWaitingBatters(team, dismissedId) {
+        (team.batting || []).forEach((row) => {
+            if (row.status === "out" && String(row.reentryWaitForId) === String(dismissedId)) {
+                row.reentryEligible = true;
+                row.reentryWaitForId = null;
+            }
+        });
+    }
+
+    function markDismissed(team, row, nextBatsmanId) {
+        if (!row) return;
+        unlockWaitingBatters(team, row.id);
+        row.status = "out";
+        row.inSubstitution = true;
+        row.reentryEligible = false;
+        row.reentryWaitForId = nextBatsmanId || null;
+    }
+
     function bowlerBase(team, row, over) {
         return {
             over,
@@ -107,7 +125,9 @@
         if (type === "retire") {
             const outRow = findRow(team.batting, body.outPlayerId);
             if (!outRow) return { ok: false, error: "invalid_player" };
+            unlockWaitingBatters(team, outRow.id);
             outRow.status = "retired";
+            outRow.inSubstitution = true;
             outRow.dismissalText = "Retired Out";
             team.wickets += 1;
             if (String(team.strikerId) === String(body.outPlayerId)) team.strikerId = body.newBatsmanId;
@@ -115,6 +135,7 @@
             const newRow = findRow(team.batting, body.newBatsmanId);
             if (newRow && newRow.status === "yet_to_bat") {
                 newRow.status = "batting";
+                newRow.inSubstitution = false;
                 stampBattingOrder(newRow, team);
             }
             autoSwitchInnings(match);
@@ -126,18 +147,18 @@
         const nonStriker = findRow(team.batting, team.nonStrikerId);
         const bowler = findRow(team.bowling, team.currentBowlerId);
         if (!striker || !nonStriker || !bowler) return { ok: false, error: "players_not_set" };
-
         let legal = false;
         let creditedWicket = false;
         const runValues = { dot: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, one_nr: 1 };
         if (type === "mankad") {
             team.wickets += 1;
-            nonStriker.status = "out";
+            markDismissed(team, nonStriker, body.newBatsmanId);
             nonStriker.dismissalText = `Run Out (${bowler.name})`;
             team.nonStrikerId = body.newBatsmanId || null;
             const newRow = body.newBatsmanId ? findRow(team.batting, body.newBatsmanId) : null;
             if (newRow && newRow.status === "yet_to_bat") {
                 newRow.status = "batting";
+                newRow.inSubstitution = false;
                 stampBattingOrder(newRow, team);
             }
             legal = true;
@@ -223,7 +244,7 @@
                 const fielder = body.fielderId ? findRow(team.bowling, body.fielderId) : null;
                 const outRow = findRow(team.batting, body.outPlayerId);
                 if (outRow) {
-                    outRow.status = "out";
+                    markDismissed(team, outRow, body.newBatsmanId);
                     outRow.dismissalText = fielder ? `Run Out (${fielder.name})` : "Run Out";
                 }
                 if (String(team.strikerId) === String(body.outPlayerId)) team.strikerId = body.newBatsmanId;
@@ -242,7 +263,7 @@
                 const outPlayerId = body.outPlayerId || team.strikerId;
                 const outRow = findRow(team.batting, outPlayerId);
                 if (outRow) {
-                    outRow.status = "out";
+                    markDismissed(team, outRow, body.newBatsmanId);
                     if (outType === "catch") {
                         const fielder = body.fielderId ? findRow(team.bowling, body.fielderId) : null;
                         outRow.dismissalText = fielder ? `c ${fielder.name} b ${bowler.name}` : `Caught b ${bowler.name}`;
@@ -258,7 +279,11 @@
                 else team.nonStrikerId = body.newBatsmanId;
             }
             const newRow = findRow(team.batting, body.newBatsmanId);
-            if (newRow && newRow.status === "yet_to_bat") { newRow.status = "batting"; stampBattingOrder(newRow, team); }
+            if (newRow && newRow.status === "yet_to_bat") {
+                newRow.status = "batting";
+                newRow.inSubstitution = false;
+                stampBattingOrder(newRow, team);
+            }
         } else {
             return { ok: false, error: "invalid_ball_type" };
         }
@@ -297,8 +322,10 @@
             from[key] = 0;
         });
         to.status = "batting";
+        to.inSubstitution = false;
         to.battingOrder = from.battingOrder;
         from.status = "yet_to_bat";
+        from.inSubstitution = true;
         from.battingOrder = null;
         if (String(team.strikerId) === String(fromId)) team.strikerId = toId;
         else if (String(team.nonStrikerId) === String(fromId)) team.nonStrikerId = toId;

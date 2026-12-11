@@ -9,6 +9,7 @@ const { maybeCreatePlayoffMatches, maybeCreateSuperOver } = require("./tcl.contr
 const { applyBall } = require("../public/js/ballRules");
 const transferBatter = applyBall.transferBatter;
 const transferBowlerSpell = applyBall.transferBowlerSpell;
+const MAX_UNDO_REDO_SNAPSHOTS = 6;
 // Wraps maybeCreatePlayoffMatches/maybeCreateSuperOver so a failure never
 // breaks the match flow — both are nice-to-haves, not blockers for scoring.
 // Super Over check runs first since a freshly-created Super Over match
@@ -550,6 +551,13 @@ exports.setWicketLimit = async (req, res) => {
 function findRow(list, id) {
     return list.find((p) => String(p.id) === String(id));
 }
+function markPlayerInSubstitution(match, id, inSubstitution) {
+    ["team1", "team2"].forEach((key) => {
+        [...(match[key].batting || []), ...(match[key].bowling || [])].forEach((row) => {
+            if (String(row.id) === String(id)) row.inSubstitution = inSubstitution;
+        });
+    });
+}
 // Stamps a batsman's real entry order (1st in, 2nd in, ...) the moment they
 // actually start batting, instead of relying on their position in the
 // squad array (which comes from an unordered $in query and doesn't
@@ -623,17 +631,17 @@ async function aggregateTeamStats(match, teamKey) {
 async function applyTeamStats(match, team, statsKey) {
     await Promise.all(team.batting.map(async (row) => {
         if (row.status === "yet_to_bat") return;
-        const timesOut = row.status === "out" ? 1 : 0;
+        const timesOut = (row.status === "out" ? 1 : 0) + (row.outCount || 0);
         const update = {
             $inc: {
                 [`${statsKey}.batting.matches`]: 1,
-                [`${statsKey}.batting.innings`]: 1,
+                [`${statsKey}.batting.innings`]: row.inningsCount || 1,
                 [`${statsKey}.batting.runs`]: row.runs || 0,
                 [`${statsKey}.batting.ballsFaced`]: row.balls || 0,
                 [`${statsKey}.batting.dots`]: row.dots || 0,
                 [`${statsKey}.batting.fours`]: row.fours || 0,
                 [`${statsKey}.batting.sixes`]: row.sixes || 0,
-                [`${statsKey}.batting.ducks`]: timesOut && row.runs === 0 ? 1 : 0,
+                [`${statsKey}.batting.ducks`]: row.status === "out" && row.runs === 0 ? 1 : 0,
                 [`${statsKey}.batting.timesOut`]: timesOut,
             },
         };
@@ -706,15 +714,15 @@ async function reverseTeamStats(match, teamKey) {
         if (!player) continue;
         const batting = player.turfStats.batting;
         const currentDismissals = batting.timesOut || 0;
-        const dismissed = row.status === "out" ? 1 : 0;
+        const dismissed = (row.status === "out" ? 1 : 0) + (row.outCount || 0);
         batting.matches = Math.max(batting.matches - 1, 0);
-        batting.innings = Math.max(batting.innings - 1, 0);
+        batting.innings = Math.max(batting.innings - (row.inningsCount || 1), 0);
         batting.runs = Math.max(batting.runs - row.runs, 0);
         batting.ballsFaced = Math.max(batting.ballsFaced - row.balls, 0);
         batting.dots = Math.max(batting.dots - (row.dots || 0), 0);
         batting.fours = Math.max(batting.fours - row.fours, 0);
         batting.sixes = Math.max(batting.sixes - row.sixes, 0);
-        if (dismissed && row.runs === 0) batting.ducks = Math.max(batting.ducks - 1, 0);
+        if (row.status === "out" && row.runs === 0) batting.ducks = Math.max(batting.ducks - 1, 0);
         batting.timesOut = Math.max(currentDismissals - dismissed, 0);
         batting.strikeRate = batting.ballsFaced > 0
             ? Number(((batting.runs / batting.ballsFaced) * 100).toFixed(2))
@@ -825,6 +833,9 @@ exports.setupInnings = async (req, res) => {
         const { innings, strikerId, nonStrikerId, bowlerId, keeperId, wrongBowler } = req.body;
         const team = match[innings];
         if (!team) return res.status(400).json({ error: "invalid_innings" });
+        const isChangingBowler = bowlerId && team.currentBowlerId
+            && String(team.currentBowlerId) !== String(bowlerId);
+        const isMidOverBowlerChange = isChangingBowler && team.overStarted && wrongBowler !== true;
         const batterPicks = [
             { field: "strikerId", id: strikerId },
             { field: "nonStrikerId", id: nonStrikerId },
@@ -854,8 +865,13 @@ exports.setupInnings = async (req, res) => {
             if (!nextRow || nextRow.status === "out" || nextRow.status === "retired") {
                 return res.status(400).json({ error: "Select an available batter who has not been dismissed or retired." });
             }
+            if (team.currentBowlerId && String(team.currentBowlerId) === String(pick.id)) {
+                return res.status(400).json({ error: "The current bowler cannot be selected as a batter." });
+            }
+            const isReturningDismissedBatter = nextRow.status === "yet_to_bat"
+                && nextRow.inSubstitution && (nextRow.outCount || 0) > 0;
             if (!currentBatterIds.includes(String(pick.id)) &&
-                (nextRow.status !== "yet_to_bat" || nextRow.balls > 0 || nextRow.runs > 0)) {
+                (nextRow.status !== "yet_to_bat" || ((nextRow.balls > 0 || nextRow.runs > 0) && !isReturningDismissedBatter))) {
                 return res.status(400).json({ error: "Select an available batter who has not been dismissed or retired." });
             }
             if (currentId && String(currentId) !== String(pick.id) && !nextBatterIds.includes(String(currentId))) {
@@ -908,7 +924,9 @@ exports.setupInnings = async (req, res) => {
                         change.next.battingOrder = currentRow.battingOrder;
                     }
                     currentRow.status = "yet_to_bat";
+                    currentRow.inSubstitution = true;
                     currentRow.battingOrder = null;
+                    markPlayerInSubstitution(match, currentRow.id, true);
                 }
             }
         }
@@ -920,12 +938,33 @@ exports.setupInnings = async (req, res) => {
                 row.status = "batting";
                 stampBattingOrder(row, team);
             }
+            if (row) markPlayerInSubstitution(match, row.id, false);
         }
         if (bowlerId) {
             const selectedBowler = findRow(team.bowling, bowlerId);
             if (!selectedBowler) {
                 return res.status(400).json({ error: "Select a bowler from the fielding team." });
             }
+            if ([team.strikerId, team.nonStrikerId].some((id) => id && String(id) === String(bowlerId))) {
+                return res.status(400).json({ error: "A current batter cannot be selected as the bowler." });
+            }
+            if (selectedBowler.wrongBowlerOnly && wrongBowler !== true) {
+                return res.status(409).json({ error: "This bowler is available only for a wrong-bowler correction." });
+            }
+            const replacedRow = team.currentBowlerId && String(team.currentBowlerId) !== String(bowlerId)
+                ? findRow(team.bowling, team.currentBowlerId) : null;
+            if (replacedRow) {
+                replacedRow.inSubstitution = true;
+                markPlayerInSubstitution(match, replacedRow.id, true);
+                if (wrongBowler === true) {
+                    replacedRow.wrongBowlerOnly = true;
+                } else {
+                    replacedRow.wrongBowlerOnly = false;
+                }
+            }
+            selectedBowler.inSubstitution = false;
+            selectedBowler.wrongBowlerOnly = false;
+            markPlayerInSubstitution(match, selectedBowler.id, false);
             if (!wrongBowler && String(bowlerId) !== String(team.currentBowlerId)
                 && (selectedBowler.balls || 0) >= 6 && req.body.repeatBowler !== true) {
                 return res.status(400).json({ error: "This bowler has already bowled an over. Select them from the substitute players list to bowl again." });
@@ -990,78 +1029,113 @@ exports.addSubstitute = async (req, res) => {
         if (!playerId || !["batting", "bowling"].includes(side)) {
             return res.status(400).json({ error: "invalid_substitute" });
         }
-        const alreadyPlaying = ["team1", "team2"].some((key) =>
-            [...(match[key].batting || []), ...(match[key].bowling || [])]
-                .some((row) => String(row.id) === String(playerId)));
-        if (alreadyPlaying) return res.status(409).json({ error: "player_already_in_match" });
-
-        const player = await Player.findById(playerId);
-        if (!player) return res.status(404).json({ error: "player_not_found" });
-        if (typeof Team.find !== "function") return res.status(404).json({ error: "substitute_team_not_found" });
-        const teams = await Team.find({});
-        const playingTeamIds = new Set([match.team1TeamId, match.team2TeamId]
-            .map(referenceId)
-            .filter(Boolean));
-        const reserveTeams = (teams || []).filter((team) =>
-            !playingTeamIds.has(referenceId(team._id)));
-        if (reserveTeams.length !== 1) return res.status(403).json({ error: "reserve_team_not_unique" });
-        const substituteTeam = reserveTeams[0];
-        const belongsToReserveTeam = (substituteTeam.players || [])
-            .some((member) => referenceId(member) === referenceId(player._id));
-        if (!belongsToReserveTeam) return res.status(403).json({ error: "player_not_in_reserve_team" });
-        if (!substituteTeam) return res.status(403).json({ error: "player_not_in_reserve_team" });
-
-        // A substitute has one active match-team role. It is mirrored into
-        // the opposing representation used by the score engine: batting
-        // players are also fielding rows, and fielding players are also
-        // batting rows on the opposing side.
-        const currentKey = match.currentInnings;
-        const opponentKey = currentKey === "team1" ? "team2" : "team1";
-        const battingKey = side === "batting" ? currentKey : opponentKey;
-        const bowlingKey = side === "batting" ? opponentKey : currentKey;
-        const battingRow = {
-            id: player._id,
-            name: player.name,
-            image: player.image,
-            isCaptain: false,
-            runs: 0,
-            balls: 0,
-            dots: 0,
-            fours: 0,
-            sixes: 0,
-            status: "yet_to_bat",
-            dismissalText: null,
-            battingOrder: null,
-        };
-        const bowlingRow = {
-            id: player._id,
-            name: player.name,
-            image: player.image,
-            isCaptain: false,
-            balls: 0,
-            noBalls: 0,
-            wideRuns: 0,
-            dots: 0,
-            overs: 0,
-            maidens: 0,
-            runs: 0,
-            wickets: 0,
-            wicketStreak: 0,
-            hatTrick: false,
-        };
-        match[battingKey].batting.push(battingRow);
-        match[bowlingKey].bowling.push(bowlingRow);
-
-        for (const key of ["lastBallSnapshots", "redoBallSnapshots"]) {
-            (match[key] || []).forEach((snapshot) => {
-                if (!snapshot || !snapshot.team) return;
-                if (snapshot.innings === battingKey) snapshot.team.batting.push({ ...battingRow });
-                if (snapshot.innings === bowlingKey) snapshot.team.bowling.push({ ...bowlingRow });
-            });
-            match.markModified(key);
+        const key = match.currentInnings;
+        const team = match[key];
+        const otherKey = key === "team1" ? "team2" : "team1";
+        const otherTeam = match[otherKey];
+        const knownRows = ["team1", "team2"].flatMap((k) => [...(match[k].batting || []), ...(match[k].bowling || [])])
+            .filter((row) => String(row.id) === String(playerId));
+        const isKnownSubstitute = knownRows.some((row) => row.isSubstitute || row.inSubstitution);
+        const battingRow = findRow(team.batting, playerId);
+        const bowlingRow = findRow(team.bowling, playerId);
+        // A batter who is out (playing-team player or substitute) can bat again.
+        const isReEntry = side === "batting" && !!battingRow && battingRow.status === "out";
+        if (isReEntry && !battingRow.reentryEligible) {
+            return res.status(409).json({ error: "batter_reentry_not_available" });
         }
-        match.markModified(battingKey);
-        match.markModified(bowlingKey);
+
+        // A substitute can't be used again while batting or while currently bowling.
+        if (isKnownSubstitute) {
+            const sid = String(playerId);
+            const atCrease = (battingRow && battingRow.status === "batting")
+                || [team.strikerId, team.nonStrikerId].some((x) => x && String(x) === sid);
+            const isCurrentBowler = side === "batting" && String(team.currentBowlerId) === sid;
+            if (atCrease || isCurrentBowler) return res.status(409).json({ error: "player_currently_playing" });
+        }
+
+        let source = knownRows[0];
+        if (!knownRows.length) {
+            const player = await Player.findById(playerId);
+            if (!player) return res.status(404).json({ error: "player_not_found" });
+            if (typeof Team.find !== "function") return res.status(404).json({ error: "substitute_team_not_found" });
+            const teams = await Team.find({});
+            const playingTeamIds = new Set([match.team1TeamId, match.team2TeamId].map(referenceId).filter(Boolean));
+            const reserveTeams = (teams || []).filter((t) => !playingTeamIds.has(referenceId(t._id)));
+            if (reserveTeams.length !== 1) return res.status(403).json({ error: "reserve_team_not_unique" });
+            const belongs = (reserveTeams[0].players || []).some((member) => referenceId(member) === referenceId(player._id));
+            if (!belongs) return res.status(403).json({ error: "player_not_in_reserve_team" });
+            source = { id: player._id, name: player.name, image: player.image };
+        } else if (!isKnownSubstitute && !isReEntry) {
+            return res.status(409).json({ error: "player_already_in_match" });
+        }
+
+        if (side === "batting") {
+            if (isReEntry) {
+                // Same row, so runs/balls carry on; innings and dismissals are counted again in stats.
+                battingRow.status = "yet_to_bat";
+                battingRow.dismissalText = null;
+                battingRow.battingOrder = null;
+                battingRow.inSubstitution = true;
+                battingRow.reentryEligible = false;
+                battingRow.reentryWaitForId = null;
+                battingRow.outCount = (battingRow.outCount || 0) + 1;
+                battingRow.inningsCount = (battingRow.inningsCount || 1) + 1;
+                // One more wicket is needed before the team is all out.
+                team.wicketLimit = (team.wicketLimit || team.batting.length - 1) + 1;
+            } else if (battingRow) {
+                return res.status(409).json({ error: "player_already_in_match" });
+            } else {
+                const newRow = {
+                    id: source.id, name: source.name, image: source.image, isCaptain: false,
+                    runs: 0, balls: 0, dots: 0, fours: 0, sixes: 0,
+                    status: "yet_to_bat", dismissalText: null, battingOrder: null,
+                    isSubstitute: true, inSubstitution: true, inningsCount: 1, outCount: 0,
+                };
+                team.batting.push(newRow);
+                if (team.wicketLimit) team.wicketLimit += 1;
+                for (const k of ["lastBallSnapshots", "redoBallSnapshots"]) {
+                    (match[k] || []).forEach((snapshot) => {
+                        if (!snapshot || !snapshot.team || snapshot.innings !== key) return;
+                        snapshot.team.batting.push({ ...newRow });
+                        if (snapshot.team.wicketLimit) snapshot.team.wicketLimit += 1;
+                    });
+                    match.markModified(k);
+                }
+            }
+        } else if (bowlingRow) {
+            return res.status(409).json({ error: "player_already_in_match" });
+        } else {
+            const newRow = {
+                id: source.id, name: source.name, image: source.image, isCaptain: false,
+                balls: 0, noBalls: 0, wideRuns: 0, dots: 0, overs: 0, maidens: 0, runs: 0,
+                wickets: 0, wicketStreak: 0, hatTrick: false, isSubstitute: true,
+                inSubstitution: true, wrongBowlerOnly: false,
+            };
+            team.bowling.push(newRow);
+            for (const k of ["lastBallSnapshots", "redoBallSnapshots"]) {
+                (match[k] || []).forEach((snapshot) => {
+                    if (snapshot && snapshot.team && snapshot.innings === key) snapshot.team.bowling.push({ ...newRow });
+                });
+                match.markModified(k);
+            }
+        }
+        if (side === "batting" && !findRow(otherTeam.bowling, playerId)) {
+            otherTeam.bowling.push({
+                id: source.id, name: source.name, image: source.image, isCaptain: false,
+                balls: 0, noBalls: 0, wideRuns: 0, dots: 0, overs: 0, maidens: 0, runs: 0,
+                wickets: 0, wicketStreak: 0, hatTrick: false, isSubstitute: true,
+                inSubstitution: true, wrongBowlerOnly: false,
+            });
+        } else if (side === "bowling" && !findRow(otherTeam.batting, playerId)) {
+            otherTeam.batting.push({
+                id: source.id, name: source.name, image: source.image, isCaptain: false,
+                runs: 0, balls: 0, dots: 0, fours: 0, sixes: 0,
+                status: "yet_to_bat", dismissalText: null, battingOrder: null,
+                isSubstitute: true, inSubstitution: true, inningsCount: 1, outCount: 0,
+            });
+        }
+        match.markModified(key);
+        match.markModified(otherKey);
         await match.save();
         res.json({ ok: true, match });
     } catch (err) {
@@ -1109,7 +1183,7 @@ exports.undoLastBall = async (req, res) => {
             ballEvent,
             ballEventIndex,
         });
-        if (match.redoBallSnapshots.length > 3) match.redoBallSnapshots.shift();
+        if (match.redoBallSnapshots.length > MAX_UNDO_REDO_SNAPSHOTS) match.redoBallSnapshots.shift();
         if (match[snap.innings].statsAggregated) {
             await reverseTeamStats(match, snap.innings);
         }
@@ -1160,7 +1234,7 @@ exports.redoLastBall = async (req, res) => {
             currentInnings: match.currentInnings,
             team: currentTeam,
         });
-        if (match.lastBallSnapshots.length > 3) match.lastBallSnapshots.shift();
+        if (match.lastBallSnapshots.length > MAX_UNDO_REDO_SNAPSHOTS) match.lastBallSnapshots.shift();
         match[snap.innings] = snap.team;
         if (shouldAggregate) {
             match[snap.innings].statsAggregated = false;
@@ -1239,7 +1313,7 @@ async function applyBallAction(match, body) {
         currentInnings: match.currentInnings,
         team: JSON.parse(JSON.stringify(team)),
     });
-    if (match.lastBallSnapshots.length > 3) match.lastBallSnapshots.shift();
+    if (match.lastBallSnapshots.length > MAX_UNDO_REDO_SNAPSHOTS) match.lastBallSnapshots.shift();
     match.markModified("lastBallSnapshots");
 
     const beforeTeam = JSON.parse(JSON.stringify(team));
@@ -1357,12 +1431,13 @@ async function aggregateTurfStats(turfId) {
                 if (row.status === "yet_to_bat") return;
                 const a = getAcc(row.id);
                 a.battedMatches += 1;
-                a.battingInnings += 1;
+                a.battingInnings += row.inningsCount || 1;
                 a.runs += row.runs;
                 a.ballsFaced += row.balls;
                 a.dots += row.dots || 0;
                 a.fours += row.fours;
                 a.sixes += row.sixes;
+                a.timesOut += row.outCount || 0;
                 if (row.status === "out") {
                     a.timesOut += 1;
                     if (row.runs === 0) a.ducks += 1;

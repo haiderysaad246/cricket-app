@@ -63,7 +63,8 @@ function addMatchStats(match, statsByPlayer, matchMvpCounts, matchMvpIds) {
             const balls = row.balls || 0;
 
             batting.matches += 1;
-            batting.innings += 1;
+            batting.innings += row.inningsCount || 1;
+            batting.timesOut += row.outCount || 0;
             batting.runs += runs;
             batting.ballsFaced += balls;
             batting.dots += row.dots || 0;

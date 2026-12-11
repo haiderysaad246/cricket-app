@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isSubmitting = false; // guards non-ball actions (undo, setup, end innings)
     let undoSnapshots = JSON.parse(JSON.stringify(match.lastBallSnapshots || []));
     let redoSnapshots = JSON.parse(JSON.stringify(match.redoBallSnapshots || []));
+    const MAX_UNDO_REDO_SNAPSHOTS = 6;
     let pendingBatches = [];
     let isRestoring = true;
     let uploadPaused = false;
@@ -380,11 +381,16 @@ document.addEventListener('DOMContentLoaded', () => {
             currentInnings: match.currentInnings,
             team: beforeTeam,
         });
-        if (undoSnapshots.length > 3) undoSnapshots.shift();
+        if (undoSnapshots.length > MAX_UNDO_REDO_SNAPSHOTS) undoSnapshots.shift();
         redoSnapshots = [];
         predicted.lastBallSnapshotCount = undoSnapshots.length;
         predicted.redoBallSnapshotCount = 0;
         handleMatchUpdate(predicted, false);
+        if (body.type === 'out' && body.outType === 'runout') {
+            strikePromptDue = true;
+            strikePromptRuns = Number(body.runoutRuns) || 0;
+        }
+        maybeShowStrikePrompt();
         pendingBalls++;
         unsentBalls.push({ body: fullBody, predicted });
         persistLocalState();
@@ -638,6 +644,125 @@ document.addEventListener('DOMContentLoaded', () => {
             : (matchState[snapshotsKey] || []).length;
     }
 
+        // ---- Strike check after a run out ----------------------------------
+    // Turf rule: if the batters crossed before the run out, the strike does
+    // not change. After a run out (or run out on a no ball) is saved and
+    // any new-over bowler is chosen, the batters box is spotlighted and the
+    // scorer is asked whether the batter shown on strike really is.
+    const STRIKE_PROMPT_SECONDS = 15;
+    let strikePromptDue = false;
+    let strikePromptRuns = 0;
+    let strikePromptTimer = null;
+    let strikePromptEls = null;
+
+    function maybeShowStrikePrompt() {
+        if (!strikePromptDue || bowlerPromptOpen || strikePromptEls) return;
+        strikePromptDue = false;
+        const current = match[match.currentInnings];
+        if (match.status !== 'live' || !current || isInningsOver(current)
+            || !current.strikerId || !current.nonStrikerId) return;
+        showStrikePrompt(current, strikePromptRuns);
+    }
+
+    function showStrikePrompt(current, runs) {
+        // No timer answer needed from the scorer when it times out: 0 runs
+        // completed keeps the strike (Yes), 1+ runs rotates it (No).
+        const autoRotate = runs > 0;
+        const col = document.querySelector('.live-batters-col');
+        const striker = findRow(current.batting, current.strikerId);
+        if (!col || !striker) return;
+        col.scrollIntoView({ block: 'nearest' });
+
+        const blocker = document.createElement('div');
+        blocker.className = 'strike-prompt-blocker';
+        const spot = document.createElement('div');
+        spot.className = 'strike-prompt-spot';
+        const box = document.createElement('div');
+        box.className = 'strike-prompt-box';
+        box.setAttribute('role', 'dialog');
+        box.innerHTML = `
+            <div class="strike-prompt-text"><strong>${escapeHtml(striker.name)}</strong> is on strike?</div>
+            <div class="strike-prompt-actions">
+                <button type="button" class="strike-prompt-btn is-yes" data-strike-answer="yes">Yes</button>
+                <button type="button" class="strike-prompt-btn is-no" data-strike-answer="no">No</button>
+            </div>
+            <div class="strike-prompt-timer">Auto-selects ${autoRotate ? 'No' : 'Yes'} in <span data-strike-timer>${STRIKE_PROMPT_SECONDS}</span>s</div>
+        `;
+        document.body.append(blocker, spot, box);
+        strikePromptEls = { blocker, spot, box };
+        positionStrikePrompt();
+        window.addEventListener('resize', positionStrikePrompt);
+        window.addEventListener('scroll', positionStrikePrompt, true);
+        // Phone back button / back swipe: stay on the page until answered.
+        history.pushState({ strikePrompt: true }, '');
+        window.addEventListener('popstate', keepStrikePromptOnBack);
+
+        box.addEventListener('click', (event) => {
+            const answer = event.target.closest('[data-strike-answer]');
+            if (!answer) return;
+            answerStrikePrompt(answer.dataset.strikeAnswer === 'no');
+        });
+
+        const deadline = Date.now() + STRIKE_PROMPT_SECONDS * 1000;
+        const timerEl = box.querySelector('[data-strike-timer]');
+        strikePromptTimer = setInterval(() => {
+            const secondsLeft = Math.ceil((deadline - Date.now()) / 1000);
+            if (secondsLeft <= 0) {
+                answerStrikePrompt(autoRotate);
+                return;
+            }
+            timerEl.textContent = secondsLeft;
+        }, 250);
+    }
+
+    function answerStrikePrompt(rotate) {
+        closeStrikePrompt();
+        if (!rotate) return;
+        // Same path as the Rotate Strike button.
+        const rotateBtn = document.querySelector('[data-action="rotate-strike"]');
+        if (rotateBtn) rotateBtn.click();
+    }
+
+    function positionStrikePrompt() {
+        if (!strikePromptEls) return;
+        const col = document.querySelector('.live-batters-col');
+        if (!col) return;
+        const { spot, box } = strikePromptEls;
+        const r = col.getBoundingClientRect();
+        const pad = 6;
+        spot.style.top = `${r.top - pad}px`;
+        spot.style.left = `${r.left - pad}px`;
+        spot.style.width = `${r.width + pad * 2}px`;
+        spot.style.height = `${r.height + pad * 2}px`;
+
+        const boxWidth = box.offsetWidth || 200;
+        let left = r.right + pad + 10;
+        let top = r.top;
+        if (left + boxWidth > window.innerWidth - 8) {
+            // No room on the right (small phones): put it just below instead.
+            left = Math.max(8, Math.min(r.left, window.innerWidth - boxWidth - 8));
+            top = r.bottom + pad + 10;
+        }
+        box.style.left = `${left}px`;
+        box.style.top = `${top}px`;
+    }
+
+    function keepStrikePromptOnBack() {
+        if (strikePromptEls) history.pushState({ strikePrompt: true }, '');
+    }
+
+    function closeStrikePrompt() {
+        clearInterval(strikePromptTimer);
+        strikePromptTimer = null;
+        if (!strikePromptEls) return;
+        window.removeEventListener('popstate', keepStrikePromptOnBack);
+        if (history.state && history.state.strikePrompt) history.back();
+        Object.values(strikePromptEls).forEach((el) => el.remove());
+        strikePromptEls = null;
+        window.removeEventListener('resize', positionStrikePrompt);
+        window.removeEventListener('scroll', positionStrikePrompt, true);
+    }
+
     function checkOverAndPromptBowler() {
         if (!team || bowlerPromptOpen) return;
         const storageKey = 'bowlerSelected_' + matchId + '_' + match.currentInnings;
@@ -685,11 +810,67 @@ document.addEventListener('DOMContentLoaded', () => {
         return (Number(player.balls) || 0) >= 6;
     }
     function availableBowlers() {
-        return team.bowling.filter((player) => !hasBowledAnOver(player));
+        return team.bowling.filter((player) => !player.isSubstitute && !player.inSubstitution
+            && !player.wrongBowlerOnly && !hasBowledAnOver(player));
+    }
+
+    // A batter cannot take another role while at the crease; an active bowler
+    // cannot be picked as a batter or as a replacement bowler.
+    function isSubstituteBusy(id, role) {
+        const sid = String(id);
+        const bat = findRow(team.batting, sid);
+        if (bat && bat.status === 'batting') return true;
+        if ([team.strikerId, team.nonStrikerId].some((x) => x && String(x) === sid)) return true;
+        if (role === 'batting' && team.currentBowlerId && String(team.currentBowlerId) === sid) return true;
+        if ((role === 'bowling' || role === 'wrongBowler')
+            && team.currentBowlerId && String(team.currentBowlerId) === sid) return true;
+        if (role === 'bowling') {
+            const bowl = findRow(team.bowling, sid);
+            return !!bowl && bowl.wrongBowlerOnly;
+        }
+        return false;
+    }
+
+    // Shown under the "Add substitute" tile: idle substitutes and players moved
+    // out of an active role. Wrong-bowler-only rows are available only in corrections.
+    function substituteChoices(side, role = side) {
+        const known = new Map();
+        ['team1', 'team2'].forEach((key) => {
+            [...(match[key].batting || []), ...(match[key].bowling || [])].forEach((row) => {
+                if ((row.isSubstitute || row.inSubstitution) && !known.has(String(row.id))) {
+                    known.set(String(row.id), { id: String(row.id), name: row.name, image: row.image });
+                }
+            });
+        });
+        const idle = [...known.values()].filter((p) => {
+            const bowlingRow = findRow(team.bowling, p.id);
+            if (side === 'bowling' && role !== 'wrongBowler' && bowlingRow && bowlingRow.wrongBowlerOnly) return false;
+            return !isSubstituteBusy(p.id, role);
+        });
+        if (side === 'batting') {
+            const subs = idle.filter((p) => {
+                const row = findRow(team.batting, p.id);
+                return !row || row.status === 'yet_to_bat' || (row.status === 'out' && row.reentryEligible);
+            });
+            const outBatters = team.batting
+                .filter((row) => row.status === 'out' && row.reentryEligible && !row.isSubstitute)
+                .map((row) => ({ id: String(row.id), name: row.name, image: row.image }));
+            return [...subs, ...outBatters];
+        }
+        return idle;
+    }
+    function hasSubstituteBatters() {
+        return substitutionsEnabled && (substitutePlayers.length > 0 || substituteChoices('batting').length > 0);
+    }
+    // Regular fielding-team players only; substitutes are picked via the substitute tile.
+    function fielderPool(keepId = null) {
+        return team.bowling.filter((p) => !p.isSubstitute
+            || (keepId && String(p.id) === String(keepId)));
     }
     function usedOverBowlers(includeCurrent = false) {
         return team.bowling.filter((player) =>
-            hasBowledAnOver(player) && (includeCurrent || String(player.id) !== String(team.currentBowlerId)));
+            !player.isSubstitute && !player.wrongBowlerOnly && hasBowledAnOver(player)
+            && (includeCurrent || String(player.id) !== String(team.currentBowlerId)));
     }
 
     // Every leaf tap submits immediately — no separate Done step. This is
@@ -777,19 +958,26 @@ document.addEventListener('DOMContentLoaded', () => {
         cardPickerOverlay.style.display = 'flex';
     }
 
-    async function openSubstitutePicker() {
+        async function openSubstitutePicker() {
         if (!cardPickerOptions.substituteSide && !cardPickerOptions.substituteOptions?.length) return;
         const parentCallback = cardPickerCallback;
         const runoutSelection = cardPickerRunout ? { ...cardPickerRunout } : null;
-        const { substituteSide, substituteOptions = [] } = cardPickerOptions;
-        const choices = [...(substitutionsEnabled ? substitutePlayers : []), ...substituteOptions];
-        const repeatBowlerIds = substituteOptions.map((player) => String(player.id));
+        const { substituteSide = 'bowling', substituteOptions = [] } = cardPickerOptions;
+        const substituteRole = cardPickerOptions.substituteRole || substituteSide;
+        const seen = new Set();
+        const choices = [
+            ...(substitutionsEnabled ? [...substitutePlayers, ...substituteChoices(substituteSide, substituteRole)] : []),
+            ...substituteOptions,
+        ].filter((player) => !seen.has(String(player.id)) && seen.add(String(player.id)));
+        const repeatBowlerIds = choices.map((player) => String(player.id));
+        const alreadyUsable = (id) => {
+            const row = findRow(substituteSide === 'batting' ? team.batting : team.bowling, id);
+            return !!row && (substituteSide !== 'batting' || row.status === 'yet_to_bat');
+        };
         openCardPicker(choices, 'Substitute Players / Used Bowlers', async (id, selection = {}) => {
-            const alreadyInMatch = ['team1', 'team2'].some((key) =>
-                [...(match[key].batting || []), ...(match[key].bowling || [])]
-                    .some((player) => String(player.id) === String(id)));
-            if (alreadyInMatch) {
-                if (parentCallback) parentCallback(id, selection);
+            if (alreadyUsable(id)) {
+                if (runoutSelection) openRunoutPicker(parentCallback, { outId: runoutSelection.outId, fielderId: id });
+                else if (parentCallback) parentCallback(id, selection);
                 return;
             }
             if (!substitutionsEnabled) return;
@@ -965,18 +1153,18 @@ function abortInput() {
 }
 
     function pickFielder(callback) {
-        openCardPicker(team.bowling, 'Who Caught It?', (id) => {
+        openCardPicker(fielderPool(), 'Who Caught It?', (id) => {
             fielderId = id;
             callback();
-        }, { substituteSide: 'bowling' });
+        }, { substituteSide: 'bowling', substituteRole: 'fielding' });
     }
 
     function pickStumper(callback) {
-        const pool = team.bowling.filter((p) => String(p.id) !== String(team.currentBowlerId));
+        const pool = fielderPool().filter((p) => String(p.id) !== String(team.currentBowlerId));
         openCardPicker(pool, 'Who Stumped It?', (id) => {
             fielderId = id;
             callback();
-        }, { substituteSide: 'bowling' });
+        }, { substituteSide: 'bowling', substituteRole: 'fielding' });
     }
 
     document.getElementById('liveScoreSummaryWrapper').addEventListener('click', async (event) => {
@@ -984,7 +1172,7 @@ function abortInput() {
         if (needsInternet('Ending the innings')) return;
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, (team.batting || []).length - 1));
         const allOut = (team.wickets || 0) >= wicketCap;
-        const prompt = allOut && substitutePlayers.length
+        const prompt = allOut && hasSubstituteBatters()
             ? 'Batting team is all out. OK declares the innings finished and switches innings; Cancel only if a substitute replacement is genuinely needed.'
             : 'Declare this innings finished and switch to the second innings?';
         if (!confirm(prompt)) return;
@@ -1046,6 +1234,7 @@ function abortInput() {
             handleMatchUpdate(previousMatch);
         } finally {
             isSubmitting = false;
+            updateUndoBtn();
             window.setTimeout(() => {
                 const activeButton = document.querySelector('[data-action="rotate-strike"]');
                 if (activeButton) {
@@ -1071,7 +1260,7 @@ function abortInput() {
     // Run Out: ONE form with both questions. Top: who got run out (the two
     // batters). Below it: who ran out the batter (whole fielding team).
     function openRunoutPicker(callback, initialSelection = null) {
-        cardPickerOptions = { substituteSide: 'bowling' };
+        cardPickerOptions = { substituteSide: 'bowling', substituteRole: 'fielding' };
         const pickerItem = (p, selectedId) => `
             <div class="ig-picker-item${String(p.id) === selectedId ? ' ig-picker-selected' : ''}" data-id="${p.id}">
                 <div class="ig-picker-avatar-ring">
@@ -1106,7 +1295,7 @@ function abortInput() {
             <div class="runout-picker-section">
                 <div class="runout-picker-heading">Who Ran Out the Batter?</div>
                 <div class="runout-picker-players" data-runout-section="fielder">
-                    ${team.bowling.map((player) => pickerItem(player, cardPickerRunout.fielderId)).join('')}
+                    ${fielderPool(cardPickerRunout.fielderId).map((player) => pickerItem(player, cardPickerRunout.fielderId)).join('')}
                     ${substitutionsEnabled ? substitutePickerTile() : ''}
                 </div>
             </div>
@@ -1271,13 +1460,13 @@ function abortInput() {
             const role = target.dataset.editPendingPlayer;
             const isStumping = pendingScoring.body.outType === 'stumping';
                         if (role !== 'fielder') return;
-            const players = team.bowling.filter((player) => !isStumping || String(player.id) !== String(team.currentBowlerId));
+            const players = fielderPool().filter((player) => !isStumping || String(player.id) !== String(team.currentBowlerId));
             openCardPicker(players, isStumping ? 'Who Stumped It?' : 'Who Caught It?', (id) => {
                 if (!pendingScoring) return;
                 pendingScoring.body.fielderId = id;
                 renderPendingRunout();
                 persistLocalState();
-            }, { substituteSide: 'bowling' });
+            }, { substituteSide: 'bowling', substituteRole: 'fielding' });
             return;
         }
 
@@ -1373,17 +1562,18 @@ function abortInput() {
     // innings is over and there's no new batsman to pick.
     function newBatsmanRequired(isLegalBall) {
         const reserved = pendingNewBatsmanId();
-        const eligible = team.batting.filter((p) => p.status === 'yet_to_bat' && String(p.id) !== reserved);
+        const eligible = team.batting.filter((p) => p.status === 'yet_to_bat' && !p.isSubstitute
+            && !p.inSubstitution && String(p.id) !== reserved);
         const inningsEndingBall = isLegalBall && (team.legalBalls + 1) >= (match.overs * 6);
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, team.batting.length - 1));
         const wicketWouldAllOut = (team.wickets || 0) + 1 >= wicketCap;
-        return (eligible.length > 0 || substitutePlayers.length > 0) && !inningsEndingBall && !wicketWouldAllOut;
+        return (eligible.length > 0 || hasSubstituteBatters()) && !inningsEndingBall && !wicketWouldAllOut;
     }
 
     function pickNewBatsman(callback, isLegalBall) {
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, team.batting.length - 1));
         const wicketWouldAllOut = (team.wickets || 0) + 1 >= wicketCap;
-        if (wicketWouldAllOut && substitutePlayers.length && !window.confirm(
+        if (wicketWouldAllOut && hasSubstituteBatters() && !window.confirm(
             'Batting team will be all out. OK finishes the innings and switches; Cancel to choose a genuine substitute replacement.'
         )) {
             openCardPicker([], 'Choose Substitute Replacement', (id) => {
@@ -1398,7 +1588,8 @@ function abortInput() {
             return;
         }
         const reserved = pendingNewBatsmanId();
-        const eligible = team.batting.filter((p) => p.status === 'yet_to_bat' && String(p.id) !== reserved);
+        const eligible = team.batting.filter((p) => p.status === 'yet_to_bat' && !p.isSubstitute
+            && !p.inSubstitution && String(p.id) !== reserved);
         openCardPicker(eligible, 'New Batsman', (id) => {
             newBatsmanId = id;
             if (callback) callback();
@@ -1420,8 +1611,8 @@ function abortInput() {
 
     function startMankadFlow() {
         resetOutState();
-        const eligible = team.batting.filter((p) => p.status === 'yet_to_bat');
-        if (!eligible.length && !substitutePlayers.length) {
+        const eligible = team.batting.filter((p) => p.status === 'yet_to_bat' && !p.isSubstitute && !p.inSubstitution);
+        if (!eligible.length && !hasSubstituteBatters()) {
             queueBall({ type: 'mankad', newBatsmanId: null });
             return;
         }
@@ -1504,7 +1695,7 @@ function abortInput() {
             `;
         } else if (level === 'moreRuns') {
             const runTypes = ['dot', 'one', 'two', 'three'];
-            scorePadGrid.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n < 4
+            scorePadGrid.innerHTML = [0, 1, 2, 3, 4, 5].map((n) => (n < 4
                 ? `<button type="button" class="score-pad-btn" data-run="${runTypes[n]}">${n}</button>`
                 : `<button type="button" class="score-pad-btn" data-morerun="${n}">${n}</button>`
             )).join('');
@@ -1773,7 +1964,7 @@ scorePadCloseBtn.addEventListener('click', () => {
             ballEvent,
             ballEventIndex,
         });
-        if (redoSnapshots.length > 3) redoSnapshots.shift();
+        if (redoSnapshots.length > MAX_UNDO_REDO_SNAPSHOTS) redoSnapshots.shift();
         preview[snap.innings] = snap.team;
         if (ballEventIndex >= 0) preview.ballEvents.splice(ballEventIndex, 1);
         preview.currentInnings = snap.currentInnings;
@@ -1791,7 +1982,7 @@ scorePadCloseBtn.addEventListener('click', () => {
             currentInnings: preview.currentInnings,
             team: JSON.parse(JSON.stringify(preview[snap.innings])),
         });
-        if (undoSnapshots.length > 3) undoSnapshots.shift();
+        if (undoSnapshots.length > MAX_UNDO_REDO_SNAPSHOTS) undoSnapshots.shift();
         preview[snap.innings] = snap.team;
         if (snap.ballEvent) {
             const eventIndex = Math.max(0, Math.min(snap.ballEventIndex, (preview.ballEvents || []).length));
@@ -1921,6 +2112,7 @@ scorePadCloseBtn.addEventListener('click', () => {
             }
         }, {
             substituteSide: 'bowling',
+            substituteRole: wrong ? 'wrongBowler' : 'bowling',
             substituteOptions,
             repeatBowlerIds: substituteOptions.map((player) => player.id),
         });
@@ -1951,8 +2143,10 @@ scorePadCloseBtn.addEventListener('click', () => {
 
     function setupPool(role) {
         const notOut = (p) => p.status !== 'out' && p.status !== 'retired';
-        if (role === 'striker') return team.batting.filter((p) => notOut(p) && String(p.id) !== String(setupPicks.nonStriker || ''));
-        if (role === 'nonStriker') return team.batting.filter((p) => notOut(p) && String(p.id) !== String(setupPicks.striker || ''));
+        const availableBatters = team.batting.filter((p) =>
+            notOut(p) && (p.status === 'batting' || (!p.isSubstitute && !p.inSubstitution)));
+        if (role === 'striker') return availableBatters.filter((p) => String(p.id) !== String(setupPicks.nonStriker || ''));
+        if (role === 'nonStriker') return availableBatters.filter((p) => String(p.id) !== String(setupPicks.striker || ''));
         return availableBowlers();
     }
     function showSetupChip(role) {
@@ -2075,6 +2269,7 @@ scorePadCloseBtn.addEventListener('click', () => {
             console.error(err);
         } finally {
             isSubmitting = false;
+            updateUndoBtn();
         }
     });
 
@@ -2132,6 +2327,7 @@ scorePadCloseBtn.addEventListener('click', () => {
                     heldBall = null;
                     queueBall(ball);
                 }
+                maybeShowStrikePrompt();
             } catch (err) {
                 cancelBtn.style.display = '';
                 closeBtn.style.display = '';
@@ -2139,6 +2335,10 @@ scorePadCloseBtn.addEventListener('click', () => {
                 heldBall = null;
                 console.error(err);
             }
+        }, {
+            substituteSide: 'bowling',
+            substituteOptions,
+            repeatBowlerIds: substituteOptions.map((player) => player.id),
         });
     }
 

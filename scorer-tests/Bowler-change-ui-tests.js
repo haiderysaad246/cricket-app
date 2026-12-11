@@ -48,6 +48,36 @@ const start = async () => { const id = newMatch(); await api(id).open(1, 2, 1); 
         synced(t, ui, id, 'over completed by B2'); t.eq(row(ui, 'B2').slice(1), [6, 10, 0, 4, 0, 1], 'B2 over complete');
     });
 
+    await test('UB2a a corrected bowler is offered only for another wrong-bowler correction', async (t, bootUi) => {
+        const id = newMatch();
+        const match = M(id);
+        match.tournamentId = 'TCL1';
+        db.matches.set(id, JSON.stringify(match));
+        await api(id).open(1, 2, 1);
+        const ui = await bootUi(id);
+        const click = (element) => element.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+        await ui.run('dot');
+        await ui.changeBowler('wrong', 'B2');
+
+        t.ok(ui.screen().team1.overStarted, 'over ended after the wrong-bowler correction');
+        t.eq(ui.screen().team1.overBowlerBase && ui.screen().team1.overBowlerBase.bowlerId, 'b02', 'corrected bowler was not set as the over base');
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        t.ok(ui.dialogShown(), 'second correction dialog did not open');
+        t.ok(!ui.doc.querySelector('[data-choice="wrong"]').disabled, 'wrong-bowler correction was disabled');
+        click(ui.doc.querySelector('[data-choice="wrong"]'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        t.ok(ui.offered().includes('B1'), 'corrected bowler was not offered for wrong-bowler correction');
+        ui.pick('B1'); await ui.settle();
+        synced(t, ui, id, 'after repeated correction');
+
+        click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
+        click(ui.doc.querySelector('[data-choice="change"]'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        click(ui.doc.querySelector('[data-picker-add-substitute]'));
+        t.ok(!ui.offered().includes('B2'), 'wrong-only bowler was offered for a normal change');
+    });
+
     await test('UB3 wrong bowler then UNDO x2 / REDO x2 in the browser: browser == server each step, wrong bowler stays empty', async (t, bootUi) => {
         const id = await start(); const ui = await bootUi(id);
         await ui.run('four'); await ui.run('six'); await ui.run('dot');

@@ -1,4 +1,5 @@
 const { boot, oracle, proj, hex } = require('./harness');
+const BallRules = require('../public/js/ballRules').applyBall;
 const A = (i) => hex('a', i);      // batters  ABat1..
 const F = (i) => hex('d', i);      // fielders BBowl1.. (BBowl1 is the current bowler)
 const norm = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).sort()) : v);
@@ -21,11 +22,18 @@ async function test(name, fn) {
 const eq = (a, b, msg) => { if (norm(a) !== norm(b)) throw new Error(`${msg}\n     expected: ${norm(b)}\n     actual:   ${norm(a)}`); };
 const truthy = (v, msg) => { if (!v) throw new Error(msg); };
 // after everything is flushed: server state == oracle(intended) AND client state == server state
-async function verifyState(ui, intended) {
+async function verifyState(ui, intended, lastBallBowlerId = null) {
     await ui.settle();
+    let expected = oracle(intended);
+    if (lastBallBowlerId && intended.length) {
+        expected = oracle(intended.slice(0, -1));
+        expected[expected.currentInnings].currentBowlerId = lastBallBowlerId;
+        const result = BallRules(expected, expected.currentInnings, intended[intended.length - 1]);
+        truthy(result.ok, 'oracle rejected the last action after bowler change: ' + norm(result));
+    }
     eq(ui.server.saved, intended, 'server received wrong inputs / order');
-    eq(proj(ui.server.match), proj(oracle(intended)), 'server score differs from what scorer intended');
-    eq(proj(ui.window.MATCH), proj(oracle(intended)), 'scorer screen differs from what scorer intended');
+    eq(proj(ui.server.match), proj(expected), 'server score differs from what scorer intended');
+    eq(proj(ui.window.MATCH), proj(expected), 'scorer screen differs from what scorer intended');
     truthy(!ui.server.rejected.length, 'server rejected an input: ' + norm(ui.server.rejected));
 }
 const RO1 = runoutBody(2, 1, 1, 3);   // fielder BBowl2, ABat1 out, 1 run, new batter ABat3
@@ -198,7 +206,9 @@ await test('E3  catch pending, Wide next -> [catch, wide]', async (ui) => {
 await test('F1  5 dots, run out (6th ball) pending, then Wide -> run out saved, over completes', async (ui) => {
     for (let i = 0; i < 5; i++) ui.runs('dot');
     ui.stageRunout('BBowl2', 'ABat1', 0, 'ABat3'); ui.wide();
-    await verifyState(ui, [...Array(5).fill(simple('dot')), runoutBody(2, 1, 0, 3), simple('wide')]);
+    truthy(ui.pickerOpen() && /Next Over/.test(ui.pickerTitle()), 'next-over bowler prompt should appear');
+    ui.pick('BBowl3');
+    await verifyState(ui, [...Array(5).fill(simple('dot')), runoutBody(2, 1, 0, 3), simple('wide')], F(3));
 });
 
 const w = Math.max(...results.map((r) => r[0].length));

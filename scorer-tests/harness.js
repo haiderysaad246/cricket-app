@@ -3,7 +3,7 @@ const fs = require('fs');
 const ejs = require('ejs');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const ROOT = process.env.CRICKET_ROOT || '/home/claude/p/cricket2/cricket2';
+const ROOT = process.env.CRICKET_ROOT || path.resolve(__dirname, '..');
 const BallRules = require(path.join(ROOT, 'public/js/ballRules.js')).applyBall;
 const hex = (prefix, n) => prefix + String(n).padStart(24 - prefix.length, '0');
 
@@ -91,9 +91,17 @@ async function boot() {
             const item = [...doc.querySelectorAll('.ig-picker-item')].find((i) => i.querySelector('.ig-picker-name').textContent === name);
             if (!item) throw new Error(`"${name}" not offered. Offered: ` + [...doc.querySelectorAll('.ig-picker-name')].map((n) => n.textContent).join(','));
             ui.click(item);
-            ui.click(doc.getElementById('confirmCardPicker'));
+            const runoutPicker = doc.getElementById('cardPickerGrid').classList.contains('runout-picker-grid');
+            const runoutSelectionsComplete = ['out', 'fielder'].every((section) =>
+                doc.querySelector(`[data-runout-section="${section}"] .ig-picker-selected`)
+            );
+            if (!runoutPicker || runoutSelectionsComplete) ui.click(doc.getElementById('confirmCardPicker'));
         },
-        offered() { return [...doc.querySelectorAll('.ig-picker-name')].map((n) => n.textContent); },
+        offered() {
+            const runoutBatters = doc.querySelector('[data-runout-section="out"]');
+            const names = runoutBatters || doc;
+            return [...names.querySelectorAll('.ig-picker-name')].map((n) => n.textContent);
+        },
         pickerTitle() { return doc.getElementById('cardPickerTitle').textContent; },
         pickerOpen() { return doc.getElementById('cardPickerOverlay').style.display === 'flex'; },
         card() { const c = doc.getElementById('pendingRunoutCard'); return c.hidden ? null : c.textContent.replace(/\s+/g, ' ').trim(); },

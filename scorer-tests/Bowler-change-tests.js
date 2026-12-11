@@ -83,12 +83,21 @@ const start = async (overs = 10) => { const id = newMatch(overs); const a = api(
         t.eq(M(id).team1.totalRuns, 11, 'team total');
     });
 
-    await test('A5 change back to the first bowler in the same over (B1,B2,B1): B1 accumulates 4 balls, B2 2', async (t) => {
+    await test('A5 normal bowler changes can happen repeatedly during the same over', async (t) => {
         const { id, a } = await start();
         await a.ball('one'); await a.ball('dot');                        // B1 2 balls 1 run
         await a.setup({ bowlerId: BID(2) }); await a.ball('four'); await a.ball('dot');
-        await a.setup({ bowlerId: BID(1) }); await a.ball('six'); await a.ball('two');
-        t.bowler(id, 1, { balls: 4, runs: 9, overs: 0 }); t.bowler(id, 2, { balls: 2, runs: 4, overs: 0 }); t.sums(id);
+        const thirdBowler = await a.setup({ bowlerId: BID(3) });
+        t.eq(thirdBowler.code, 200, 'second normal mid-over change accepted');
+        await a.ball('dot');
+        const returnToFirstBowler = await a.setup({ bowlerId: BID(1) });
+        t.eq(returnToFirstBowler.code, 200, 'previous bowler can return before the over completes');
+        await a.ball('dot');
+        t.bowler(id, 1, { balls: 3, runs: 1, overs: 0 });
+        t.bowler(id, 2, { balls: 2, runs: 4, overs: 0 });
+        t.bowler(id, 3, { balls: 1, runs: 0, overs: 0 });
+        t.eq(M(id).team1.legalBalls, 6, 'over complete');
+        t.sums(id);
     });
 
     await test('A6 change taken at the START of an over (no ball bowled yet) is a normal over: new bowler gets the over + maiden', async (t) => {
@@ -144,6 +153,21 @@ const start = async (overs = 10) => { const id = newMatch(overs); const a = api(
         t.eq(M(id).ballEvents.filter((e) => e.kind === 'bowler_change').length, 0, 'wrong-bowler fix is not logged as a "bowler changed" event');
         for (let i = 0; i < 3; i++) await a.ball('dot');                    // B2 finishes the over
         t.bowler(id, 2, { balls: 6, runs: 4, overs: 1, maidens: 0, wickets: 1 }); t.bowler(id, 1, { balls: 0, overs: 0, maidens: 0 }); t.sums(id);
+    });
+
+    await test('B1a wrong-bowler corrections can switch repeatedly; normal changes cannot reselect the mistaken bowler', async (t) => {
+        const { id, a } = await start();
+        await a.ball('four');
+        const firstFix = await a.setup({ bowlerId: BID(2), wrongBowler: true });
+        t.eq(firstFix.code, 200, 'first wrong-bowler correction accepted');
+        const normalRepeat = await a.setup({ bowlerId: BID(1) });
+        t.eq(normalRepeat.code, 409, 'mistaken bowler rejected for a normal change');
+        const secondFix = await a.setup({ bowlerId: BID(1), wrongBowler: true });
+        t.eq(secondFix.code, 200, 'repeated wrong-bowler correction accepted');
+        t.bowler(id, 1, { balls: 1, runs: 4, overs: 0 });
+        t.bowler(id, 2, { balls: 0, runs: 0, overs: 0 });
+        const normalRepeatAgain = await a.setup({ bowlerId: BID(2) });
+        t.eq(normalRepeatAgain.code, 409, 'previously corrected bowler rejected for a normal change');
     });
 
     await test('B2 wrong bowler only moves THIS over: wrong bowler keeps his earlier over, correct bowler adds to his earlier over', async (t) => {
