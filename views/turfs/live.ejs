@@ -396,13 +396,13 @@
     <%- include('../includes/card-picker.ejs') %>
 
     <script>
-        window.MATCH = <%- JSON.stringify(match) %>;
+        window.MATCH = <%- JSON.stringify(match, (k, v) => (k === 'lastBallSnapshots' || k === 'redoBallSnapshots' || k === 'processedBallActionIds') ? undefined : v) %>;
         window.SUBSTITUTE_PLAYERS = <%- JSON.stringify(typeof substitutePlayers !== 'undefined' ? substitutePlayers : []) %>;
         window.IS_ADMIN = <%- isAdmin ? 'true' : 'false' %>;
     </script>
     <%- include('../includes/scripts.ejs') %>
-    <script src="/js/live.js"></script>
-    <script src="/js/mvp.js"></script>
-    <script src="/js/live-auto-refresh.js"></script>
+    <script src="/js/live.js<%= locals.assetQuery %>"></script>
+    <script src="/js/mvp.js<%= locals.assetQuery %>"></script>
+    <script src="/js/live-auto-refresh.js<%= locals.assetQuery %>"></script>
 </body>
 </html>
