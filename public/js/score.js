@@ -470,8 +470,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const liveNonStriker = (liveTeam.batting || []).find((p) => String(p.id) === String(liveTeam.nonStrikerId));
         const liveBowler = (liveTeam.bowling || []).find((p) => String(p.id) === String(liveTeam.currentBowlerId));
         const liveExtras = (liveTeam.extraWides || 0) + (liveTeam.extraNoBalls || 0);
-        const liveWicketCap = m.isSuperOver ? 2 : (liveTeam.wicketLimit || Math.max(0, (liveTeam.batting || []).length - 1));
-        const liveTeamAllOut = (liveTeam.wickets || 0) >= liveWicketCap;
         const liveSecondKey = m.battingFirst === 'team1' ? 'team2' : 'team1';
         const liveTarget = m.currentInnings === liveSecondKey ? ((m[m.battingFirst]?.totalRuns || 0) + 1) : null;
 
@@ -553,7 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="live-footer-value">${liveExtras} <span class="scorecard-extras-detail">(W ${liveTeam.extraWides || 0}, NB ${liveTeam.extraNoBalls || 0}) = ${liveExtras}</span></span>
                     </div>
                     <div class="live-footer-item live-footer-item-right">
-                        ${m.status === 'live' && liveTeamAllOut ? `
+                        ${m.status === 'live' ? `
                             <button type="button" class="live-end-innings-btn" data-action="end-innings" title="End innings" aria-label="End innings">
                                 <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
                             </button>
@@ -850,10 +848,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (side === 'batting') {
             const subs = idle.filter((p) => {
                 const row = findRow(team.batting, p.id);
-                return !row || row.status === 'yet_to_bat' || (row.status === 'out' && row.reentryEligible);
+                return !row || row.status === 'yet_to_bat' || row.status === 'out';
             });
             const outBatters = team.batting
-                .filter((row) => row.status === 'out' && row.reentryEligible && !row.isSubstitute)
+                .filter((row) => row.status === 'out' && !row.isSubstitute)
                 .map((row) => ({ id: String(row.id), name: row.name, image: row.image }));
             return [...subs, ...outBatters];
         }
@@ -958,7 +956,25 @@ document.addEventListener('DOMContentLoaded', () => {
         cardPickerOverlay.style.display = 'flex';
     }
 
-        async function openSubstitutePicker() {
+    function syncSubstituteSnapshots(updatedMatch, side, playerId) {
+        const innings = updatedMatch.currentInnings;
+        const updatedTeam = updatedMatch[innings];
+        const rowsKey = side === 'batting' ? 'batting' : 'bowling';
+        const substitute = findRow(updatedTeam[rowsKey], playerId);
+        if (!substitute) throw new Error('substitute_row_missing_from_match_response');
+
+        [...undoSnapshots, ...redoSnapshots].forEach((snapshot) => {
+            if (!snapshot || snapshot.innings !== innings || !snapshot.team) return;
+            const snapshotRows = snapshot.team[rowsKey] || (snapshot.team[rowsKey] = []);
+            if (findRow(snapshotRows, playerId)) return;
+            snapshotRows.push(JSON.parse(JSON.stringify(substitute)));
+            if (side === 'batting' && snapshot.team.wicketLimit) snapshot.team.wicketLimit += 1;
+        });
+        updatedMatch.lastBallSnapshotCount = undoSnapshots.length;
+        updatedMatch.redoBallSnapshotCount = redoSnapshots.length;
+    }
+
+    async function openSubstitutePicker() {
         if (!cardPickerOptions.substituteSide && !cardPickerOptions.substituteOptions?.length) return;
         const parentCallback = cardPickerCallback;
         const runoutSelection = cardPickerRunout ? { ...cardPickerRunout } : null;
@@ -990,12 +1006,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     playerId: id,
                     side: substituteSide,
                 });
+                syncSubstituteSnapshots(data.match, substituteSide, id);
                 preserveTeamLogos(data.match, match);
                 match = data.match;
                 window.MATCH = match;
                 team = match[match.currentInnings];
-                undoSnapshots = JSON.parse(JSON.stringify(match.lastBallSnapshots || []));
-                redoSnapshots = JSON.parse(JSON.stringify(match.redoBallSnapshots || []));
                 substitutePlayers = substitutePlayers.filter((player) => String(player.id) !== String(id));
                 const wrapper = document.getElementById('liveScoreSummaryWrapper');
                 if (wrapper) wrapper.innerHTML = renderLiveScoreSummary(match);

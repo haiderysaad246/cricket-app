@@ -9,28 +9,27 @@
         return (list || []).find((row) => String(row.id) === String(id));
     }
 
+    function markPlayerInSubstitution(match, id, inSubstitution) {
+        ["team1", "team2"].forEach((key) => {
+            ["batting", "bowling"].forEach((role) => {
+                const row = findRow(match[key][role], id);
+                if (row) row.inSubstitution = inSubstitution;
+            });
+        });
+    }
+
     function stampBattingOrder(row, team) {
         if (!row || row.battingOrder != null) return;
         const used = (team.batting || []).map((r) => r.battingOrder).filter((n) => n != null);
         row.battingOrder = used.length ? Math.max(...used) + 1 : 1;
     }
 
-    function unlockWaitingBatters(team, dismissedId) {
-        (team.batting || []).forEach((row) => {
-            if (row.status === "out" && String(row.reentryWaitForId) === String(dismissedId)) {
-                row.reentryEligible = true;
-                row.reentryWaitForId = null;
-            }
-        });
-    }
-
-    function markDismissed(team, row, nextBatsmanId) {
+    function markDismissed(team, row) {
         if (!row) return;
-        unlockWaitingBatters(team, row.id);
         row.status = "out";
         row.inSubstitution = true;
-        row.reentryEligible = false;
-        row.reentryWaitForId = nextBatsmanId || null;
+        row.reentryEligible = true;
+        row.reentryWaitForId = null;
     }
 
     function bowlerBase(team, row, over) {
@@ -152,7 +151,7 @@
         const runValues = { dot: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, one_nr: 1 };
         if (type === "mankad") {
             team.wickets += 1;
-            markDismissed(team, nonStriker, body.newBatsmanId);
+            markDismissed(team, nonStriker);
             nonStriker.dismissalText = `Run Out (${bowler.name})`;
             team.nonStrikerId = body.newBatsmanId || null;
             const newRow = body.newBatsmanId ? findRow(team.batting, body.newBatsmanId) : null;
@@ -244,7 +243,7 @@
                 const fielder = body.fielderId ? findRow(team.bowling, body.fielderId) : null;
                 const outRow = findRow(team.batting, body.outPlayerId);
                 if (outRow) {
-                    markDismissed(team, outRow, body.newBatsmanId);
+                    markDismissed(team, outRow);
                     outRow.dismissalText = fielder ? `Run Out (${fielder.name})` : "Run Out";
                 }
                 if (String(team.strikerId) === String(body.outPlayerId)) team.strikerId = body.newBatsmanId;
@@ -263,7 +262,7 @@
                 const outPlayerId = body.outPlayerId || team.strikerId;
                 const outRow = findRow(team.batting, outPlayerId);
                 if (outRow) {
-                    markDismissed(team, outRow, body.newBatsmanId);
+                    markDismissed(team, outRow);
                     if (outType === "catch") {
                         const fielder = body.fielderId ? findRow(team.bowling, body.fielderId) : null;
                         outRow.dismissalText = fielder ? `c ${fielder.name} b ${bowler.name}` : `Caught b ${bowler.name}`;
@@ -298,7 +297,10 @@
         if (legal && team.legalBalls % 6 === 0) {
             if (team.currentOverRuns === 0 && !team.overSplit) bowler.maidens += 1;
             const overBowler = findRow(team.bowling, team.currentOverBowlerId);
-            if (overBowler && !team.overSplit) overBowler.overs = (overBowler.overs || 0) + 1;
+            if (overBowler && !team.overSplit) {
+                overBowler.overs = (overBowler.overs || 0) + 1;
+                markPlayerInSubstitution(match, overBowler.id, true);
+            }
             team.overStarted = false;
             team.overSplit = false;
             team.currentOverBowlerId = null;

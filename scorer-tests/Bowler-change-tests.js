@@ -55,6 +55,8 @@ const start = async (overs = 10) => { const id = newMatch(overs); const a = api(
         await a.setup({ bowlerId: BID(3) });                             // next over
         for (let i = 0; i < 6; i++) await a.ball('dot');
         t.bowler(id, 3, { balls: 6, runs: 0, maidens: 1, overs: 1, dots: 6 });
+        t.ok(bow(id, 3).inSubstitution, 'completed-over bowler was not moved into the substitution pool');
+        t.ok(M(id).team2.batting.find((r) => r.id === BID(3)).inSubstitution, 'completed-over bowler was not available in the opposite role');
         t.bowler(id, 1, { balls: 3, maidens: 0, overs: 0 });
     });
 

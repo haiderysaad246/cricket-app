@@ -15,7 +15,7 @@ async function boot(id) {
     html = html.replace('<script src="/js/ballRules.js"></script>', inline('ballRules.js'));
     html = html.replace('<script src="/js/scoreStorage.js"></script>', '');
     html = html.replace('<script src="/js/score.js"></script>', '<script>window.ScoreStorage={load:async()=>null,save:async()=>{}};</script>' + inline('score.js'));
-    const errors = [], confirms = [], requests = [];
+    const errors = [], confirms = [], requests = [], responses = [];
     const vc = new VirtualConsole();
     vc.on('jsdomError', (e) => errors.push(String(e.message || e)));
     vc.on('error', (e) => errors.push(String(e)));
@@ -34,6 +34,7 @@ async function boot(id) {
                 const res = mkRes();
                 await handlers[m[2]]({ params: { id: m[1] }, body, headers: { accept: 'application/json' } }, res);
                 const payload = JSON.parse(JSON.stringify(res.body));
+                responses.push({ kind: m[2], payload });
                 return { ok: res.code < 400, status: res.code, json: async () => payload };
             };
         },
@@ -42,7 +43,7 @@ async function boot(id) {
     const { window } = dom, doc = window.document;
     const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     const ui = {
-        window, doc, errors, confirms, requests,
+        window, doc, errors, confirms, requests, responses,
         setConfirm(v) { confirmAnswer = v; },
         padBtn(pred) { const b = [...doc.querySelectorAll('#scorePadGrid .score-pad-btn')].find(pred); if (!b) throw new Error('pad button not found: ' + [...doc.querySelectorAll('#scorePadGrid .score-pad-btn')].map((x) => x.textContent.trim()).join('|')); click(b); },
         padData(k, v) { ui.padBtn((b) => (v === undefined ? b.dataset[k] !== undefined : b.dataset[k] === String(v))); },
@@ -58,6 +59,7 @@ async function boot(id) {
         async redo() { click(doc.getElementById('scorePadRedoBtn')); await ui.settle(); },
         undoVisible() { return doc.getElementById('scorePadUndoBtn').style.display !== 'none'; },
         redoVisible() { return doc.getElementById('scorePadRedoBtn').style.display !== 'none'; },
+        endInningsVisible() { return !!doc.querySelector('#liveScoreSummaryWrapper [data-action="end-innings"]'); },
         // Scorer taps the batters on the live score card -> popup, picks new striker/non-striker, presses save
         async changeBatters({ striker, nonStriker }) {
             click(doc.querySelector('#liveScoreSummaryWrapper .live-batters-col'));
@@ -103,9 +105,15 @@ function synced(t, ui, id, label, innings = 'team1') { t.eq(compact(ui.screen(),
     await test('U1 tap 4, 6 -> change striker A1->A4 in the popup -> screen and DB both show A4 10(2), A1 gone', async (t, bootUi) => {
         const id = newMatch(); await api(id).open(1, 2);
         const ui = await bootUi(id);
+        t.ok(ui.endInningsVisible(), 'end-innings control is initially visible');
         await ui.run('four'); await ui.run('six');
+        t.ok(ui.endInningsVisible(), 'end-innings control remains visible after scoring');
         await ui.changeBatters({ striker: 'A4' });
         t.eq(ui.confirms, ['Move 10 (2) from A1 to A4?'], 'confirmation text shown to scorer');
+        const setupResponse = ui.responses.filter((response) => response.kind === 'setup').slice(-1)[0].payload.match;
+        t.ok(!Object.prototype.hasOwnProperty.call(setupResponse, 'lastBallSnapshots'), 'setup response omits bulky undo snapshots');
+        t.ok(!Object.prototype.hasOwnProperty.call(setupResponse, 'redoBallSnapshots'), 'setup response omits bulky redo snapshots');
+        t.eq(setupResponse.lastBallSnapshotCount, 2, 'setup response retains undo count');
         synced(t, ui, id, 'after change');
         const s = compact(ui.screen());
         t.eq(s.rows, [['A2', 0, 0, 0, 0, 'batting', 2], ['A4', 10, 2, 1, 1, 'batting', 1]], 'rows on screen');

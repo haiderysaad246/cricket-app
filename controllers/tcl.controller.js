@@ -291,6 +291,13 @@ exports.createTournament = async (req, res) => {
     }
 };
 
+function matchHasStarted(match) {
+    return !!(
+        match.team1.strikerId || match.team2.strikerId ||
+        match.team1.legalBalls || match.team2.legalBalls
+    );
+}
+
 exports.updateTournamentSettings = async (req, res) => {
     const tournamentId = req.params.id;
     try {
@@ -300,18 +307,29 @@ exports.updateTournamentSettings = async (req, res) => {
         if (!Number.isInteger(overs) || overs < 1) {
             return res.redirect("/tcl/session/" + tournamentId + "?error=invalid_overs");
         }
+        const totalFixturesRaw = (req.body.totalFixtures || "").toString().trim();
+        const totalFixtures = totalFixturesRaw ? Number(totalFixturesRaw) : null;
+        if (totalFixturesRaw && (!Number.isInteger(totalFixtures) || totalFixtures < 1)) {
+            return res.redirect("/tcl/session/" + tournamentId + "?error=invalid_total_fixtures");
+        }
+        if (totalFixtures !== null) {
+            const fixtures = await Match.find({ tournamentId, stage: "fixture" });
+            const completedOrStartedCount = fixtures.filter((match) =>
+                match.status === "completed" || matchHasStarted(match)
+            ).length;
+            if (totalFixtures < completedOrStartedCount) {
+                return res.redirect("/tcl/session/" + tournamentId + "?error=fixtures_limit_too_low");
+            }
+        }
 
         tournament.overs = overs;
         tournament.allowSuperOver = req.body.allowSuperOver === "on";
+        tournament.totalFixtures = totalFixtures;
         await tournament.save();
 
         const matches = await Match.find({ tournamentId, status: "live" });
         await Promise.all(matches.map(async (match) => {
-            const started = !!(
-                match.team1.strikerId || match.team2.strikerId ||
-                match.team1.legalBalls || match.team2.legalBalls
-            );
-            if (started) return;
+            if (matchHasStarted(match)) return;
             match.overs = overs;
             await match.save();
         }));
@@ -332,7 +350,7 @@ exports.updateTournamentSettings = async (req, res) => {
 // the whole list naturally settles back into the original 1,2,3... order.
 const matchRank = (m) => {
     if (m.status === "completed") return 2;
-    const started = !!(m.team1.strikerId || m.team2.strikerId || m.team1.legalBalls || m.team2.legalBalls);
+    const started = matchHasStarted(m);
     return started ? 0 : 1;
 };
 
@@ -357,11 +375,18 @@ exports.showSession = async (req, res) => {
             return new Date(a.createdAt) - new Date(b.createdAt);
         });
 
+        const protectedFixtureCount = matches.filter((match) =>
+            match.stage === "fixture" && (match.status === "completed" || matchHasStarted(match))
+        ).length;
         const sessionError = {
             match_in_progress: "This tournament cannot be deleted while a match has recorded scoring activity.",
             delete_failed: "The tournament could not be deleted. Please try again; if the problem continues, check the server logs.",
+            fixtures_full: "The tournament has reached its total fixture limit.",
+            invalid_overs: "Overs per innings must be a positive whole number.",
+            invalid_total_fixtures: "Total fixtures must be blank or a positive whole number.",
+            fixtures_limit_too_low: "Total fixtures cannot be lower than the number of completed or in-progress matches.",
         }[req.query.error] || null;
-        res.render("tcl/session.ejs", { tournament, teams, matches, sessionError });
+        res.render("tcl/session.ejs", { tournament, teams, matches, sessionError, protectedFixtureCount });
     } catch (err) {
         console.log(err);
         res.redirect("/tcl?error=session_failed");

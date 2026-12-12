@@ -1015,7 +1015,7 @@ exports.setupInnings = async (req, res) => {
         match.currentInnings = innings;
         clearRedoSnapshots(match);
         await match.save();
-        res.json({ ok: true, match });
+        res.json({ ok: true, match: matchForBallResponse(match) });
     } catch (err) {
         console.log(err);
         res.status(400).json({ error: "setup_failed" });
@@ -1040,9 +1040,6 @@ exports.addSubstitute = async (req, res) => {
         const bowlingRow = findRow(team.bowling, playerId);
         // A batter who is out (playing-team player or substitute) can bat again.
         const isReEntry = side === "batting" && !!battingRow && battingRow.status === "out";
-        if (isReEntry && !battingRow.reentryEligible) {
-            return res.status(409).json({ error: "batter_reentry_not_available" });
-        }
 
         // A substitute can't be used again while batting or while currently bowling.
         if (isKnownSubstitute) {
@@ -1137,7 +1134,7 @@ exports.addSubstitute = async (req, res) => {
         match.markModified(key);
         match.markModified(otherKey);
         await match.save();
-        res.json({ ok: true, match });
+        res.json({ ok: true, match: matchForBallResponse(match) });
     } catch (err) {
         console.log(err);
         res.status(400).json({ error: "substitute_add_failed" });

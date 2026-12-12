@@ -233,6 +233,11 @@
                     <small class="form-hint">Changing overs updates matches that have not started. Live or completed matches stay unchanged.</small>
                 </div>
                 <div class="form-group">
+                    <label for="settingsTotalFixtures">Total fixtures (optional)</label>
+                    <input type="number" name="totalFixtures" id="settingsTotalFixtures" min="<%= Math.max(1, protectedFixtureCount) %>" step="1" value="<%= tournament.totalFixtures == null ? '' : tournament.totalFixtures %>" placeholder="No limit">
+                    <small class="form-hint">Leave blank for no limit. The limit cannot be lower than completed or in-progress matches. Existing upcoming matches stay scheduled.</small>
+                </div>
+                <div class="form-group">
                     <label class="tcl-toggle-row" for="settingsAllowSuperOver">
                         <span>
                             <strong>Allow Super Over</strong>
