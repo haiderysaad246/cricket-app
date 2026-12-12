@@ -288,13 +288,13 @@
     <% } %>
 
 <script>
-        window.TURF_MATCHES = <%- JSON.stringify(matches, (k, v) => (k === 'lastBallSnapshots' || k === 'redoBallSnapshots' || k === 'processedBallActionIds') ? undefined : v) %>;
+        window.TURF_MATCHES = <%- JSON.stringify(matches) %>;
     </script>
     <!-- mvp.js exposes window.CricketMVP, which turf-stats.js uses to
          compute the cross-match MVP leaderboard points. It must load
          before turf-stats.js so the MVP tab shows real points. -->
-    <script src="/js/mvp.js<%= locals.assetQuery %>"></script>
-    <script src="/js/turf-stats.js<%= locals.assetQuery %>"></script>
+    <script src="/js/mvp.js"></script>
+    <script src="/js/turf-stats.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const overlay = document.getElementById('addMatchOverlay');
