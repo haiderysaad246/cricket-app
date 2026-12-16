@@ -666,6 +666,6 @@
 .add-player-header .add-player-title {
     margin: 0;
 }
-This reuses the exact same round 38x38 icon button already proven on the profile page, just links back to /players (same destination as the existing bottom "Cancel" button — that one's untouched, this just adds a quicker top-of-form close option). No fixed widths or layout changes elsewhere, so it won't affect responsiveness.
+/* This reuses the exact same round 38x38 icon button already proven on the profile page, just links back to /players (same destination as the existing bottom "Cancel" button — that one's untouched, this just adds a quicker top-of-form close option). No fixed widths or layout changes elsewhere, so it won't affect responsiveness. */
 
 

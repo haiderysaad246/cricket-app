@@ -1,0 +1,617 @@
+:root {
+  /* Missing tokens referenced by tcl.css */
+  --color-ink-muted: #3a3a3a;
+  --color-border: rgba(255, 255, 255, 0.15);
+  --color-paper: #141414;
+}
+
+/* Remove all scrollbars globally across the app */
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--color-bg);
+}
+
+.mobile-app {
+  min-height: 100vh;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}
+
+.mobile-app .fa-solid,
+.mobile-app .fas {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+}
+
+.mobile-app .fa-regular,
+.mobile-app .far {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 400;
+}
+
+.mobile-app .fa-brands,
+.mobile-app .fab {
+  font-family: "Font Awesome 6 Brands";
+  font-weight: 400;
+}
+
+/* Navbar active states (matching PWA navbar.css with HashRouter hrefs) */
+.mobile-app .navbar-pill {
+  justify-content: center;
+}
+
+.mobile-app a.nav-player:hover .nav-icon,
+.mobile-app a.nav-player:hover .nav-label,
+.mobile-app a.nav-player.active .nav-icon,
+.mobile-app a.nav-player.active .nav-label {
+  color: var(--color-accent-green);
+}
+
+.mobile-app a.nav-tcl:hover .nav-icon,
+.mobile-app a.nav-tcl:hover .nav-label,
+.mobile-app a.nav-tcl.active .nav-icon,
+.mobile-app a.nav-tcl.active .nav-label {
+  color: var(--color-gold-soft);
+}
+
+.mobile-app a.nav-team:hover .nav-icon,
+.mobile-app a.nav-team:hover .nav-label,
+.mobile-app a.nav-team.active .nav-icon,
+.mobile-app a.nav-team.active .nav-label {
+  color: var(--color-accent-green);
+}
+
+.mobile-app a.nav-points:hover .nav-icon,
+.mobile-app a.nav-points:hover .nav-label,
+.mobile-app a.nav-points.active .nav-icon,
+.mobile-app a.nav-points.active .nav-label {
+  color: var(--color-blue);
+}
+
+.mobile-app .nav-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mobile-app .nav-more-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 200px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: var(--shadow-popover);
+  z-index: 1060;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-app .nav-more-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-app .nav-more-item:hover {
+  background-color: var(--hover-subtle);
+  color: var(--color-text);
+}
+
+/* Search bar (from PWA style.css) */
+.players-search {
+  position: relative;
+  max-width: 500px;
+  width: 100%;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+}
+
+.players-search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.players-search-input {
+  width: 100%;
+  background-color: var(--color-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 11px 40px 11px 38px;
+  color: var(--color-text);
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.players-search-input:focus {
+  border-color: var(--color-accent-green);
+}
+
+.players-search-input::placeholder {
+  color: var(--color-text-faint);
+}
+
+.players-search-clear {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.players-search-clear:hover {
+  color: var(--color-text);
+}
+
+.mobile-app .players-page,
+.mobile-app .profile-page,
+.mobile-app .live-page,
+.mobile-app .score-page {
+  padding-bottom: max(48px, env(safe-area-inset-bottom));
+}
+
+.mobile-app .tcl-theme {
+  min-width: 0;
+}
+
+.mobile-app .tcl-theme .resume-match-card {
+  border-color: rgba(255, 193, 7, 0.4);
+}
+
+.mobile-app .tcl-theme .tcl-match-card,
+.mobile-app .tcl-theme .tcl-match-card-team {
+  min-width: 0;
+}
+
+/* Force single-line horizontal scorecard-player-cell alignment & fix Scorecard Table layout on Mobile */
+.mobile-app .scorecard-table:not(.points-table) {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto !important;
+}
+
+.mobile-app .scorecard-table:not(.points-table) thead th.col-player,
+.mobile-app .scorecard-table:not(.points-table) td.col-player {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 8px 6px;
+}
+
+.mobile-app .scorecard-table:not(.points-table) thead th:not(.col-player),
+.mobile-app .scorecard-table:not(.points-table) td:not(.col-player) {
+  width: 1% !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 8px 6px;
+  text-align: right;
+}
+
+.mobile-app .scorecard-player-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mobile-app .scorecard-player-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mobile-app .scorecard-player-name {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-app .scorecard-player-status {
+  color: var(--color-text-faint);
+  font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two-column layout on Players tab */
+.mobile-app .scorecard-innings#innings-players .scorecard-table thead th.col-player,
+.mobile-app .scorecard-innings#innings-players .scorecard-table td.col-player {
+  width: 50% !important;
+  max-width: 50% !important;
+  padding: 8px 8px;
+}
+
+/* Turf MVP Leaderboard styles (matching PWA design & screenshot) */
+.mobile-app .turf-stats-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto !important;
+}
+
+.mobile-app .turf-stats-table thead th {
+  color: var(--color-text-faint);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 8px 3px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mobile-app .turf-stats-table thead th.col-player {
+  text-align: left;
+  width: auto !important;
+  padding-left: 2px;
+}
+
+.mobile-app .turf-stats-table thead th:not(.col-player) {
+  width: 1% !important;
+}
+
+.mobile-app .turf-stats-table td {
+  padding: 8px 3px;
+  font-size: 12px;
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.mobile-app .turf-stats-table td.col-player {
+  text-align: left;
+  white-space: normal;
+  width: auto !important;
+  padding-left: 2px;
+}
+
+.mobile-app .turf-stats-table td:not(.col-player) {
+  width: 1% !important;
+}
+
+.mobile-app .turf-stats-player-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mobile-app .turf-stats-player-block .scorecard-player-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 85px;
+}
+
+.mobile-app .turf-stats-table td.mvp-total.is-highlight {
+  color: var(--color-amber-alt, #ffc107) !important;
+  font-weight: 600;
+}
+
+.mobile-app .turf-stats-table td.mvp-total.is-zero {
+  color: var(--color-text-muted, #9ca3af) !important;
+  font-weight: 400;
+}
+
+.mobile-app .scorecard-table td.col-player .mvp-rank {
+  display: inline-block;
+  margin-right: 4px;
+}
+
+.mobile-app .tcl-more-actions {
+  position: relative;
+}
+
+.mobile-app .tcl-more-actions > summary {
+  list-style: none;
+}
+
+.mobile-app .tcl-more-actions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mobile-app .tcl-more-actions[open] > .toolbar-btn:not(summary) {
+  margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .players-search {
+    max-width: 100%;
+    margin-bottom: 18px;
+  }
+
+  .players-search-input {
+    font-size: 13px;
+    padding: 10px 36px 10px 34px;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Override players-react.css web auth-widget right padding since mobile-scorer has no top-right login pill */
+  .mobile-app .navbar-float-wrapper {
+    padding: 12px max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .mobile-app .navbar-pill {
+    box-sizing: border-box;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 440px;
+    gap: 2px;
+    padding: 6px 8px;
+    overflow: visible;
+  }
+
+  .mobile-app .nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 6px;
+  }
+
+  .mobile-app .nav-more-wrap {
+    flex: 0 0 auto;
+  }
+
+  .mobile-app .nav-more {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+  }
+
+  .mobile-app .live-page,
+  .mobile-app .score-page {
+    padding: 10px 12px calc(60px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-app .live-score-row {
+    gap: 8px;
+    padding: 16px 10px;
+  }
+
+  .mobile-app .live-score-team {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+
+  .mobile-app .live-score-mid {
+    flex: 0 0 auto;
+    min-width: clamp(60px, 18vw, 74px);
+    width: auto;
+  }
+
+  .mobile-app .live-team-badge {
+    height: 40px;
+    width: 40px;
+  }
+
+  .mobile-app .live-team-name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .mobile-app .live-score-value {
+    font-size: clamp(16px, 5vw, 20px);
+    white-space: nowrap;
+  }
+
+  .mobile-app .live-inplay-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .mobile-app .live-player-line,
+  .mobile-app .live-player-name {
+    min-width: 0;
+  }
+
+  .mobile-app .live-player-name {
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-app .live-player-stat {
+    flex: 0 0 auto;
+  }
+
+  .mobile-app .live-summary-footer {
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .mobile-app .live-footer-item {
+    min-width: 0;
+  }
+
+  .mobile-app .live-footer-item:nth-child(2) {
+    align-items: center;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .mobile-app .scorecard-extras-detail {
+    display: block;
+    margin-left: 0;
+  }
+
+  .mobile-app .live-rotate-strike-btn,
+  .mobile-app .live-end-innings-btn {
+    min-height: 36px;
+    min-width: 36px;
+  }
+
+  .mobile-app .scorecard-tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+
+  .mobile-app .scorecard-tab {
+    flex: 0 0 auto;
+    padding: 6px 14px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .mobile-app .tcl-theme .tcl-match-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mobile-app .tcl-theme .tcl-match-card {
+    padding: 16px 14px;
+  }
+
+  .mobile-app .tcl-theme .tcl-match-card-teams {
+    gap: clamp(8px, 3vw, 20px);
+  }
+
+  .mobile-app .tcl-theme .tcl-match-card-team-name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .mobile-app .confirm-overlay {
+    align-items: center;
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .mobile-app .confirm-modal {
+    box-sizing: border-box;
+    margin: auto;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    width: 100%;
+  }
+
+  .mobile-app .tcl-theme .tcl-team-matchup {
+    gap: 8px;
+  }
+
+  .mobile-app .confirm-modal .form-actions {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .mobile-app .confirm-modal .form-actions .toolbar-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    width: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .mobile-app .live-score-row {
+    display: grid;
+    grid-template-areas:
+      "left-team versus right-team"
+      "left-score versus right-score";
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px 8px;
+    justify-items: center;
+    padding: 14px 10px;
+  }
+
+  .mobile-app .live-score-row > .live-score-team:first-child {
+    grid-area: left-team;
+  }
+
+  .mobile-app .live-score-row > .live-score-mid:nth-child(2) {
+    grid-area: left-score;
+  }
+
+  .mobile-app .live-score-row > .live-score-vs {
+    align-self: center;
+    grid-area: versus;
+  }
+
+  .mobile-app .live-score-row > .live-score-mid:nth-child(4) {
+    grid-area: right-score;
+  }
+
+  .mobile-app .live-score-row > .live-score-team:last-child {
+    grid-area: right-team;
+  }
+
+  .mobile-app .live-score-team,
+  .mobile-app .live-score-mid {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .mobile-app .live-inplay-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mobile-app .live-bowler-col {
+    align-items: stretch;
+    text-align: left;
+  }
+
+  .mobile-app .live-bowler-col .live-player-line {
+    justify-content: space-between;
+  }
+
+  .mobile-app .live-over-balls {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+}
