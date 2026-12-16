@@ -84,15 +84,16 @@ const matchSchema = new Schema({
     winnerKey: { type: String, enum: ["team1", "team2", null], default: null },
     turfId: { type: Schema.Types.ObjectId, ref: "turfs", default: null },
     tournamentId: { type: Schema.Types.ObjectId, ref: "tournaments", default: null },
+    isTemporary: { type: Boolean, default: false },
     team1TeamId: { type: Schema.Types.ObjectId, ref: "teams", default: null },
     team2TeamId: { type: Schema.Types.ObjectId, ref: "teams", default: null },
     lastBallSnapshots: { type: [Schema.Types.Mixed], default: [] },
     redoBallSnapshots: { type: [Schema.Types.Mixed], default: [] },
     // Keep retry keys after undo removes their ballEvents entry.
     processedBallActionIds: { type: [String], default: [] },
-    // Immutable delivery audit trail used by the live match Full Records tab.
-    // Keep the original request payload so every scoring option remains
-    // reconstructable even when a new event type is added.
+    // Match event audit trail used by the live Full Records tab. It includes
+    // deliveries and non-delivery actions such as strike rotations.
+    // Keep delivery payloads so scoring choices remain reconstructable.
     ballEvents: { type: [Schema.Types.Mixed], default: [] },
     // Set once Match MVP has been awarded for this match, so it's never
     // double-awarded if match completion gets touched by more than one

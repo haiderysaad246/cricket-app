@@ -73,6 +73,20 @@ function referenceId(value) {
     return String(value);
 }
 async function getMatchSubstitutes(match) {
+    if (match.isTemporary) {
+        const teams = await Team.find({});
+        const playerIds = [...new Set((teams || []).flatMap((team) =>
+            (team.players || []).map(referenceId).filter(Boolean)
+        ))];
+        if (!playerIds.length) return [];
+        const players = await Player.find({ _id: { $in: playerIds } });
+        return players.map((player) => ({
+            id: String(player._id),
+            name: player.name,
+            image: player.image,
+        })).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
     const playingIds = new Set();
     ["team1", "team2"].forEach((key) => {
         [...(match[key].batting || []), ...(match[key].bowling || [])]
@@ -189,6 +203,7 @@ function appendBallEvent(match, innings, body, beforeTeam) {
     const recordedPayload = { ...body };
     delete recordedPayload.clientActionId;
     match.ballEvents.push({
+        eventId: body.clientActionId || `${Date.now().toString(36)}-${match.ballEvents.length.toString(36)}`,
         innings,
         over: Math.floor(legalBalls / 6) + 1,
         ball: legalBalls % 6 + 1,
@@ -200,6 +215,39 @@ function appendBallEvent(match, innings, body, beforeTeam) {
         striker: playerName(beforeTeam, beforeTeam.strikerId),
         nonStriker: playerName(beforeTeam, beforeTeam.nonStrikerId),
         bowler: playerName(beforeTeam, beforeTeam.currentBowlerId),
+        createdAt: new Date(),
+    });
+    match.markModified("ballEvents");
+}
+function appendStrikeActionEvent(match, innings, team, action, previousStrikerId, previousNonStrikerId) {
+    if (!match.ballEvents) match.ballEvents = [];
+    const previousStriker = playerName(team, previousStrikerId);
+    const previousNonStriker = playerName(team, previousNonStrikerId);
+    const striker = playerName(team, team.strikerId);
+    const nonStriker = playerName(team, team.nonStrikerId);
+    const isConfirmation = action.type === "confirmation";
+    const askedPlayer = isConfirmation ? playerName(team, action.playerId) : null;
+    const answer = isConfirmation ? action.answer : null;
+    match.ballEvents.push({
+        kind: isConfirmation ? "strike_confirmation" : "strike_rotation",
+        innings,
+        over: Math.floor((team.legalBalls || 0) / 6) + 1,
+        ball: null,
+        legal: false,
+        delivery: false,
+        source: isConfirmation ? "runout_strike_prompt" : "rotate_strike_button",
+        askedPlayer,
+        answer,
+        strikeRotated: isConfirmation ? answer === "no" : true,
+        previousStriker,
+        previousNonStriker,
+        striker,
+        nonStriker,
+        strikerId: team.strikerId,
+        nonStrikerId: team.nonStrikerId,
+        sentence: isConfirmation
+            ? `${askedPlayer} is on strike? ${answer === "yes" ? "Yes" : "No; strike rotated."}`
+            : `Strike rotated: ${previousStriker} and ${previousNonStriker} swapped positions`,
         createdAt: new Date(),
     });
     match.markModified("ballEvents");
@@ -573,7 +621,7 @@ function isInningsComplete(match, innings) {
     // Standard Super Over rule: innings ends after 2 wickets, not a full
     // all-out — regardless of how many players are in the squad.
     const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || team.batting.length - 1);
-    const allOut = team.wickets >= wicketCap;
+    const allOut = !match.isTemporary && team.wickets >= wicketCap;
     return oversDone || allOut || team.endedEarly;
 }
 function autoSwitchInnings(match) {
@@ -599,7 +647,7 @@ function maybeDeclareResult(match) {
     const chased = second.totalRuns >= target;
     const oversDone = second.legalBalls >= match.overs * 6;
     const wicketCap = match.isSuperOver ? 2 : (second.wicketLimit || second.batting.length - 1);
-    const allOut = second.wickets >= wicketCap;
+    const allOut = !match.isTemporary && second.wickets >= wicketCap;
     if (!chased && !oversDone && !allOut && !second.endedEarly) return;
     if (second.totalRuns > first.totalRuns) {
         const wicketsLeft = wicketCap - second.wickets;
@@ -833,6 +881,25 @@ exports.setupInnings = async (req, res) => {
         const { innings, strikerId, nonStrikerId, bowlerId, keeperId, wrongBowler } = req.body;
         const team = match[innings];
         if (!team) return res.status(400).json({ error: "invalid_innings" });
+        const strikeAction = req.body.strikeAction;
+        const previousStrikerId = team.strikerId;
+        const previousNonStrikerId = team.nonStrikerId;
+        if (strikeAction) {
+            const isRotation = strikeAction.type === "rotation";
+            const isConfirmation = strikeAction.type === "confirmation"
+                && ["yes", "no"].includes(strikeAction.answer)
+                && String(strikeAction.playerId) === String(previousStrikerId);
+            if ((!isRotation && !isConfirmation) || !previousStrikerId || !previousNonStrikerId) {
+                return res.status(400).json({ error: "invalid_strike_action" });
+            }
+            const shouldRotate = isRotation || strikeAction.answer === "no";
+            const expectedStrikerId = shouldRotate ? previousNonStrikerId : previousStrikerId;
+            const expectedNonStrikerId = shouldRotate ? previousStrikerId : previousNonStrikerId;
+            if (String(strikerId) !== String(expectedStrikerId)
+                || String(nonStrikerId) !== String(expectedNonStrikerId)) {
+                return res.status(400).json({ error: "invalid_strike_action" });
+            }
+        }
         const isChangingBowler = bowlerId && team.currentBowlerId
             && String(team.currentBowlerId) !== String(bowlerId);
         const isMidOverBowlerChange = isChangingBowler && team.overStarted && wrongBowler !== true;
@@ -886,7 +953,6 @@ exports.setupInnings = async (req, res) => {
         if (batterChanges.length) {
             if (!match.ballEvents) match.ballEvents = [];
             for (const change of batterChanges) {
-                if (change.previous.balls > 0 || change.previous.runs > 0) continue; // history is rewritten instead
                 match.ballEvents.push({
                     kind: "batter_change",
                     innings,
@@ -1012,6 +1078,9 @@ exports.setupInnings = async (req, res) => {
             const kRow = findRow(team.bowling, keeperId);
             team.keeperName = kRow ? kRow.name : null;
         }
+        if (strikeAction) {
+            appendStrikeActionEvent(match, innings, team, strikeAction, previousStrikerId, previousNonStrikerId);
+        }
         match.currentInnings = innings;
         clearRedoSnapshots(match);
         await match.save();
@@ -1054,14 +1123,20 @@ exports.addSubstitute = async (req, res) => {
         if (!knownRows.length) {
             const player = await Player.findById(playerId);
             if (!player) return res.status(404).json({ error: "player_not_found" });
-            if (typeof Team.find !== "function") return res.status(404).json({ error: "substitute_team_not_found" });
-            const teams = await Team.find({});
-            const playingTeamIds = new Set([match.team1TeamId, match.team2TeamId].map(referenceId).filter(Boolean));
-            const reserveTeams = (teams || []).filter((t) => !playingTeamIds.has(referenceId(t._id)));
-            if (reserveTeams.length !== 1) return res.status(403).json({ error: "reserve_team_not_unique" });
-            const belongs = (reserveTeams[0].players || []).some((member) => referenceId(member) === referenceId(player._id));
-            if (!belongs) return res.status(403).json({ error: "player_not_in_reserve_team" });
-            source = { id: player._id, name: player.name, image: player.image };
+            if (match.isTemporary) {
+                const belongsToTeam = await Team.exists({ players: player._id });
+                if (!belongsToTeam) return res.status(403).json({ error: "player_not_in_team_roster" });
+                source = { id: player._id, name: player.name, image: player.image };
+            } else {
+                if (typeof Team.find !== "function") return res.status(404).json({ error: "substitute_team_not_found" });
+                const teams = await Team.find({});
+                const playingTeamIds = new Set([match.team1TeamId, match.team2TeamId].map(referenceId).filter(Boolean));
+                const reserveTeams = (teams || []).filter((t) => !playingTeamIds.has(referenceId(t._id)));
+                if (reserveTeams.length !== 1) return res.status(403).json({ error: "reserve_team_not_unique" });
+                const belongs = (reserveTeams[0].players || []).some((member) => referenceId(member) === referenceId(player._id));
+                if (!belongs) return res.status(403).json({ error: "player_not_in_reserve_team" });
+                source = { id: player._id, name: player.name, image: player.image };
+            }
         } else if (!isKnownSubstitute && !isReEntry) {
             return res.status(409).json({ error: "player_already_in_match" });
         }
@@ -1268,12 +1343,20 @@ exports.endInnings = async (req, res) => {
         const match = await Match.findOne({ _id: req.params.id, status: "live" });
         if (!match) return res.status(404).json({ error: "match_not_found" });
         const { innings } = req.body;
+        const reason = req.body.reason || "early";
+        if (!["early", "all_out"].includes(reason)) {
+            return res.status(400).json({ error: "invalid_end_innings_reason" });
+        }
         if (!["team1", "team2"].includes(innings) || innings !== match.currentInnings) {
             return res.status(400).json({ error: "invalid_innings" });
         }
         const team = match[innings];
         if (!team) return res.status(400).json({ error: "invalid_innings" });
         clearRedoSnapshots(match);
+        if (reason === "all_out") {
+            const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, team.batting.length - 1));
+            team.wickets = Math.max(team.wickets || 0, wicketCap);
+        }
         team.endedEarly = true;
         autoSwitchInnings(match);
         maybeDeclareResult(match);
@@ -1307,6 +1390,7 @@ async function applyBallAction(match, body) {
     if (!match.lastBallSnapshots) match.lastBallSnapshots = [];
     match.lastBallSnapshots.push({
         innings,
+        ballEventId: body.clientActionId || null,
         currentInnings: match.currentInnings,
         team: JSON.parse(JSON.stringify(team)),
     });

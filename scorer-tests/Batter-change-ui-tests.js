@@ -23,6 +23,7 @@ async function boot(id) {
     const dom = new JSDOM(html, {
         runScripts: 'dangerously', url: `http://localhost/turfs/live/${id}/score`, pretendToBeVisual: true, virtualConsole: vc,
         beforeParse(window) {
+            window.HTMLElement.prototype.scrollIntoView = function () {};
             window.alert = (m) => errors.push('ALERT: ' + m);
             window.confirm = (m) => { confirms.push(m); return confirmAnswer; };
             window.fetch = async (url, opts) => {
@@ -114,12 +115,74 @@ function synced(t, ui, id, label, innings = 'team1') { t.eq(compact(ui.screen(),
         t.ok(!Object.prototype.hasOwnProperty.call(setupResponse, 'lastBallSnapshots'), 'setup response omits bulky undo snapshots');
         t.ok(!Object.prototype.hasOwnProperty.call(setupResponse, 'redoBallSnapshots'), 'setup response omits bulky redo snapshots');
         t.eq(setupResponse.lastBallSnapshotCount, 2, 'setup response retains undo count');
+        const changeEvent = M(id).ballEvents.find((event) => event.kind === 'batter_change');
+        t.ok(changeEvent && changeEvent.sentence.includes('A1') && changeEvent.sentence.includes('A4'),
+            'scored batter replacement was not saved in full records');
         synced(t, ui, id, 'after change');
         const s = compact(ui.screen());
         t.eq(s.rows, [['A2', 0, 0, 0, 0, 'batting', 2], ['A4', 10, 2, 1, 1, 'batting', 1]], 'rows on screen');
         t.eq(s.total, 10, 'total');
         await ui.run('four');
         synced(t, ui, id, 'after 4 more'); t.eq(compact(ui.screen()).rows.find((r) => r[0] === 'A4').slice(1, 5), [14, 3, 2, 1], 'A4 14(3) 2x4 1x6');
+    });
+
+    await test('U1a manual strike rotation is saved as a full-record event', async (t, bootUi) => {
+        const id = newMatch(); await api(id).open(1, 2);
+        const ui = await bootUi(id);
+        const rotate = ui.doc.querySelector('[data-action="rotate-strike"]');
+        rotate.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+        await ui.settle();
+
+        const event = M(id).ballEvents.find((item) => item.kind === 'strike_rotation');
+        t.eq(ui.screen().team1.strikerId, AID(2), 'rotation changed the striker');
+        t.ok(event && event.sentence.includes('A1') && event.sentence.includes('A2'), 'rotation event did not identify both batters');
+        t.ok(event && event.delivery === false, 'rotation was recorded as a delivery');
+        t.ok(event && !Object.prototype.hasOwnProperty.call(event, 'payload'), 'rotation event could be mistaken for a ball during undo');
+    });
+
+    await test('U1b run-out strike confirmation answer is saved as a full-record event', async (t, bootUi) => {
+        const id = newMatch(); await api(id).open(1, 2);
+        const ui = await bootUi(id);
+        const click = (element) => element.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+        ui.padData('parent', 'out');
+        ui.padData('action', 'regularrunout');
+        click(ui.doc.querySelector('[data-runout-form-player][data-id="a01"]'));
+        click(ui.doc.querySelector('[data-runout-form-runs="1"]'));
+        click(ui.doc.getElementById('confirmCardPicker'));
+        ui.pick('A3');
+        await ui.settle();
+
+        const prompt = ui.doc.querySelector('[data-strike-answer="no"]');
+        t.ok(prompt, 'run-out strike prompt did not appear');
+        click(ui.doc.querySelector('[data-strike-answer="no"]'));
+        await ui.settle();
+
+        const event = M(id).ballEvents.find((item) => item.kind === 'strike_confirmation');
+        t.eq(event && event.answer, 'no', 'No answer was not recorded');
+        t.ok(event && event.strikeRotated, 'No answer did not record the resulting rotation');
+        t.ok(event && event.sentence.includes('is on strike? No'), 'confirmation event did not show the prompt answer');
+        t.ok(event && !Object.prototype.hasOwnProperty.call(event, 'payload'), 'confirmation event could be mistaken for a ball during undo');
+    });
+
+    await test('U1c Yes answer to the run-out strike prompt is also recorded', async (t, bootUi) => {
+        const id = newMatch(); await api(id).open(1, 2);
+        const ui = await bootUi(id);
+        const click = (element) => element.dispatchEvent(new ui.window.MouseEvent('click', { bubbles: true }));
+        ui.padData('parent', 'out');
+        ui.padData('action', 'regularrunout');
+        click(ui.doc.querySelector('[data-runout-form-player][data-id="a01"]'));
+        click(ui.doc.querySelector('[data-runout-form-runs="1"]'));
+        click(ui.doc.getElementById('confirmCardPicker'));
+        ui.pick('A3');
+        await ui.settle();
+
+        const strikerBeforeAnswer = ui.screen().team1.strikerId;
+        click(ui.doc.querySelector('[data-strike-answer="yes"]'));
+        await ui.settle();
+        const event = M(id).ballEvents.find((item) => item.kind === 'strike_confirmation');
+        t.eq(event && event.answer, 'yes', 'Yes answer was not recorded');
+        t.ok(event && !event.strikeRotated, 'Yes answer incorrectly recorded a rotation');
+        t.eq(ui.screen().team1.strikerId, strikerBeforeAnswer, 'Yes answer changed the striker');
     });
 
     await test('U2 scorer DECLINES the "Move runs?" confirmation -> nothing is sent, nothing changes', async (t, bootUi) => {

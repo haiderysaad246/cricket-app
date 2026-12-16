@@ -2,7 +2,13 @@ const Team = require("../models/team.model");
 const Match = require("../models/matches");
 const Tournament = require("../models/tcl.model");
 const Player = require("../models/player.model");
-const { computeSessionMVP } = require("../utils/mvp");
+const mongoose = require("mongoose");
+const { computeMVP, computeSessionMVP } = require("../utils/mvp");
+
+function playerReferenceId(value) {
+    if (!value) return null;
+    return String(value._id || value);
+}
 
 // ---- Points table computation (shared with points.controller.js) ----
 // Ranks teams by points (2 per win, 1 per tie), then NRR, then wins.
@@ -12,7 +18,9 @@ async function computePointsTable(tournamentId) {
     // Super Over matches are their own Match doc (for reusing the scoring
     // engine) but must never count as a played fixture for points/NRR —
     // the tied parent match already counted itself as a tie.
-    const matches = await Match.find({ tournamentId, status: "completed", stage: { $ne: "superover" } })
+    const matches = await Match.find({
+        tournamentId, status: "completed", stage: { $ne: "superover" }, isTemporary: { $ne: true },
+    })
         .populate("team1TeamId", "name logo")
         .populate("team2TeamId", "name logo")
         .lean();
@@ -136,6 +144,97 @@ async function createPlayoffMatch(tournamentId, team1Id, team2Id, overs, stage, 
     });
 }
 
+function resetTemporaryBattingRow(row) {
+    return {
+        id: row.id,
+        name: row.name,
+        image: row.image,
+        isCaptain: false,
+        runs: 0,
+        balls: 0,
+        dots: 0,
+        fours: 0,
+        sixes: 0,
+        status: "yet_to_bat",
+        dismissalText: null,
+        battingOrder: null,
+        isSubstitute: true,
+        inSubstitution: true,
+        inningsCount: 1,
+        outCount: 0,
+        reentryEligible: false,
+        reentryWaitForId: null,
+    };
+}
+
+function resetTemporaryBowlingRow(row) {
+    return {
+        id: row.id,
+        name: row.name,
+        image: row.image,
+        isCaptain: false,
+        balls: 0,
+        noBalls: 0,
+        wideRuns: 0,
+        dots: 0,
+        overs: 0,
+        maidens: 0,
+        runs: 0,
+        wickets: 0,
+        wicketStreak: 0,
+        hatTrick: false,
+        isSubstitute: true,
+        inSubstitution: true,
+        wrongBowlerOnly: false,
+    };
+}
+
+function resetTemporaryTeam(team, batting, bowling) {
+    return {
+        name: team.name,
+        captainId: null,
+        captainName: null,
+        captainImage: null,
+        batting: batting.map(resetTemporaryBattingRow),
+        bowling: bowling.map(resetTemporaryBowlingRow),
+        strikerId: null,
+        nonStrikerId: null,
+        currentBowlerId: null,
+        currentOverBowlerId: null,
+        keeperId: null,
+        keeperName: null,
+        legalBalls: 0,
+        currentOverBalls: [],
+        currentOverRuns: 0,
+        overStarted: false,
+        overBowlerBase: null,
+        overSplit: false,
+        totalRuns: 0,
+        wickets: 0,
+        wicketLimit: null,
+        extraWides: 0,
+        extraNoBalls: 0,
+        endedEarly: false,
+        statsAggregated: false,
+    };
+}
+
+async function createTemporarySuperOver(match) {
+    const battingFirst = match.battingFirst === "team1" ? "team2" : "team1";
+    return Match.create({
+        overs: 1,
+        battingFirst,
+        currentInnings: battingFirst,
+        tournamentId: match.tournamentId,
+        isTemporary: true,
+        stage: "superover",
+        isSuperOver: true,
+        superOverParentId: match._id,
+        team1: resetTemporaryTeam(match.team1, match.team1.batting, match.team1.bowling),
+        team2: resetTemporaryTeam(match.team2, match.team2.batting, match.team2.bowling),
+    });
+}
+
 // ---- Playoff format config ----
 // Defines how the semifinal stage is shaped based on how many teams
 // qualified (played >= 1 match) in the league stage. To change the
@@ -172,10 +271,12 @@ async function maybeCreateSuperOver(match) {
     const tournament = await Tournament.findById(match.tournamentId).select("allowSuperOver").lean();
     if (!tournament || !tournament.allowSuperOver) return;
     const secondBattingKey = match.battingFirst === "team1" ? "team2" : "team1";
-    const created = await createPlayoffMatch(
-        match.tournamentId, match.team1TeamId, match.team2TeamId, 1, "superover",
-        { battingFirst: secondBattingKey, isSuperOver: true, superOverParentId: match._id }
-    );
+    const created = match.isTemporary
+        ? await createTemporarySuperOver(match)
+        : await createPlayoffMatch(
+            match.tournamentId, match.team1TeamId, match.team2TeamId, 1, "superover",
+            { battingFirst: secondBattingKey, isSuperOver: true, superOverParentId: match._id }
+        );
     if (created) {
         match.superOverMatchId = created._id;
         await match.save();
@@ -205,7 +306,7 @@ exports.maybeCreatePlayoffMatches = async (tournamentId) => {
     const allMatches = await Match.find({ tournamentId }).lean();
 
     // ---- Semifinals: create when all fixtures are completed ----
-    const fixtures = allMatches.filter((m) => m.stage === "fixture");
+    const fixtures = allMatches.filter((m) => m.stage === "fixture" && !m.isTemporary);
     const existingSemis = allMatches.filter((m) => m.stage === "semifinal");
     const existingFinal = allMatches.filter((m) => m.stage === "final");
 
@@ -313,9 +414,9 @@ exports.updateTournamentSettings = async (req, res) => {
             return res.redirect("/tcl/session/" + tournamentId + "?error=invalid_total_fixtures");
         }
         if (totalFixtures !== null) {
-            const fixtures = await Match.find({ tournamentId, stage: "fixture" });
+            const fixtures = await Match.find({ tournamentId, stage: "fixture", isTemporary: { $ne: true } });
             const completedOrStartedCount = fixtures.filter((match) =>
-                match.status === "completed" || matchHasStarted(match)
+                !match.isTemporary && (match.status === "completed" || matchHasStarted(match))
             ).length;
             if (totalFixtures < completedOrStartedCount) {
                 return res.redirect("/tcl/session/" + tournamentId + "?error=fixtures_limit_too_low");
@@ -358,7 +459,7 @@ exports.showSession = async (req, res) => {
     try {
         const tournament = await Tournament.findOne({ _id: req.params.id, status: "active" });
         if (!tournament) return res.redirect("/tcl?error=not_found");
-        const [teams, matches] = await Promise.all([
+        const [teams, matches, fieldingMatches] = await Promise.all([
             Team.find({}).populate("captain", "name image"),
             // Super Over matches are only ever reached via the dropdown on
             // their parent's live card — they never get their own card here.
@@ -366,7 +467,41 @@ exports.showSession = async (req, res) => {
                 .populate("team1TeamId", "logo")
                 .populate("team2TeamId", "logo")
                 .sort({ createdAt: 1 }),
+            Match.find({ tournamentId: tournament._id })
+                .select("stage ballEvents team1.name team1.batting.id team1.batting.name team1.batting.image team1.bowling.id team1.bowling.name team1.bowling.image team2.name team2.batting.id team2.batting.name team2.batting.image team2.bowling.id team2.bowling.name team2.bowling.image")
+                .sort({ createdAt: 1 })
+                .lean(),
         ]);
+
+        const tournamentPlayersById = new Map();
+        fieldingMatches.forEach((match) => {
+            ["team1", "team2"].forEach((teamKey) => {
+                const team = match[teamKey];
+                const otherTeam = match[teamKey === "team1" ? "team2" : "team1"];
+                const players = [
+                    ...(team.batting || []).map((player) => ({ player, teamName: team.name })),
+                    ...(team.bowling || []).map((player) => ({ player, teamName: otherTeam.name })),
+                ];
+                players.forEach(({ player, teamName }) => {
+                    if (!player.id) return;
+                    const id = String(player.id);
+                    if (!tournamentPlayersById.has(id)) {
+                        tournamentPlayersById.set(id, {
+                            id,
+                            name: player.name || "Unknown player",
+                            image: player.image || "",
+                            teamNames: [],
+                        });
+                    }
+                    const tournamentPlayer = tournamentPlayersById.get(id);
+                    if (teamName && !tournamentPlayer.teamNames.includes(teamName)) {
+                        tournamentPlayer.teamNames.push(teamName);
+                    }
+                });
+            });
+        });
+        const tournamentPlayers = [...tournamentPlayersById.values()]
+            .sort((a, b) => a.name.localeCompare(b.name));
 
         matches.sort((a, b) => {
             const ra = matchRank(a);
@@ -376,7 +511,8 @@ exports.showSession = async (req, res) => {
         });
 
         const protectedFixtureCount = matches.filter((match) =>
-            match.stage === "fixture" && (match.status === "completed" || matchHasStarted(match))
+            match.stage === "fixture" && !match.isTemporary
+            && (match.status === "completed" || matchHasStarted(match))
         ).length;
         const sessionError = {
             match_in_progress: "This tournament cannot be deleted while a match has recorded scoring activity.",
@@ -385,11 +521,144 @@ exports.showSession = async (req, res) => {
             invalid_overs: "Overs per innings must be a positive whole number.",
             invalid_total_fixtures: "Total fixtures must be blank or a positive whole number.",
             fixtures_limit_too_low: "Total fixtures cannot be lower than the number of completed or in-progress matches.",
+            temporary_match_needs_players: "A temporary match needs at least three players assigned to teams.",
         }[req.query.error] || null;
-        res.render("tcl/session.ejs", { tournament, teams, matches, sessionError, protectedFixtureCount });
+        res.render("tcl/session.ejs", {
+            tournament, teams, matches, fieldingMatches, tournamentPlayers, sessionError, protectedFixtureCount,
+        });
     } catch (err) {
         console.log(err);
         res.redirect("/tcl?error=session_failed");
+    }
+};
+
+exports.assignFieldingAttribution = async (req, res) => {
+    try {
+        const { matchId, fielderId, eventId } = req.body;
+        let eventIndex = Number(req.body.eventIndex);
+        if (!mongoose.isValidObjectId(req.params.id)
+            || !mongoose.isValidObjectId(matchId)
+            || !Number.isInteger(eventIndex)
+            || eventIndex < 0
+            || typeof fielderId !== "string") {
+            return res.status(400).json({ ok: false, error: "invalid_fielding_assignment" });
+        }
+
+        const match = await Match.findOne({ _id: matchId, tournamentId: req.params.id });
+        if (!match) return res.status(404).json({ ok: false, error: "match_not_found" });
+        const events = match.ballEvents || [];
+        let event = events[eventIndex];
+        if (typeof eventId === "string" && eventId) {
+            eventIndex = events.findIndex((item) => item.eventId === eventId);
+            event = events[eventIndex];
+        }
+        const payload = event && event.payload;
+        if (!event || !payload || payload.type !== "out"
+            || !["catch", "runout", "stumping"].includes(payload.outType)
+            || payload.fielderId) {
+            return res.status(409).json({ ok: false, error: "fielding_event_changed" });
+        }
+
+        const battingTeam = match[event.innings];
+        if (!battingTeam || !["team1", "team2"].includes(event.innings)) {
+            return res.status(409).json({ ok: false, error: "fielding_event_changed" });
+        }
+        const fielder = (battingTeam.bowling || []).find((player) => String(player.id) === fielderId);
+        if (!fielder) return res.status(400).json({ ok: false, error: "fielder_not_in_match" });
+        if (payload.outType === "stumping" && event.bowler === fielder.name) {
+            return res.status(400).json({ ok: false, error: "stumper_cannot_be_bowler" });
+        }
+
+        const dismissedBatter = (battingTeam.batting || []).find(
+            (player) => String(player.id) === String(payload.outPlayerId)
+        );
+        if (!dismissedBatter) {
+            return res.status(409).json({ ok: false, error: "fielding_event_changed" });
+        }
+
+        const previousMvp = match.mvpAwarded ? computeMVP(match)[0] : null;
+        payload.fielderId = fielder.id;
+        if (typeof event.sentence === "string") {
+            event.sentence = event.sentence.replace(/the fielder/gi, fielder.name);
+        }
+        let dismissalText;
+        let genericDismissalText;
+        if (payload.outType === "runout") {
+            dismissalText = `Run Out (${fielder.name})`;
+            genericDismissalText = "Run Out";
+        } else if (payload.outType === "catch") {
+            dismissalText = `c ${fielder.name} b ${event.bowler}`;
+            genericDismissalText = `Caught b ${event.bowler}`;
+        } else {
+            const wideText = payload.isWide ? " (Wide)" : "";
+            dismissalText = `St. ${fielder.name} b ${event.bowler}${wideText}`;
+            genericDismissalText = `St. Keeper b ${event.bowler}${wideText}`;
+        }
+        const isLaterDismissalOfBatter = (laterEvent) => laterEvent
+            && laterEvent.innings === event.innings
+            && laterEvent.payload
+            && laterEvent.payload.type === "out"
+            && String(laterEvent.payload.outPlayerId) === String(payload.outPlayerId);
+        const hasLaterDismissal = events.slice(eventIndex + 1).some(isLaterDismissalOfBatter);
+        if (dismissedBatter.status === "out" && !hasLaterDismissal) {
+            dismissedBatter.dismissalText = dismissalText;
+        }
+        const updateSnapshotDismissal = (snapshot, snapshotEventIndex, includeSnapshotEvent) => {
+            if (!snapshot || snapshot.innings !== event.innings || !snapshot.team
+                || snapshotEventIndex <= eventIndex) return false;
+            const endIndex = includeSnapshotEvent ? snapshotEventIndex + 1 : snapshotEventIndex;
+            if (events.slice(eventIndex + 1, endIndex).some(isLaterDismissalOfBatter)
+                || (includeSnapshotEvent && isLaterDismissalOfBatter(snapshot.ballEvent))) return false;
+            const snapshotBatter = (snapshot.team.batting || []).find(
+                (player) => String(player.id) === String(payload.outPlayerId)
+            );
+            if (!snapshotBatter || snapshotBatter.status !== "out"
+                || snapshotBatter.dismissalText !== genericDismissalText) return false;
+            snapshotBatter.dismissalText = dismissalText;
+            return true;
+        };
+        let lastSnapshotsChanged = false;
+        for (const snapshot of match.lastBallSnapshots || []) {
+            const snapshotEventIndex = events.findIndex((item) => item.eventId === snapshot.ballEventId);
+            if (snapshotEventIndex >= 0
+                && updateSnapshotDismissal(snapshot, snapshotEventIndex, false)) lastSnapshotsChanged = true;
+        }
+        let redoSnapshotsChanged = false;
+        for (const snapshot of match.redoBallSnapshots || []) {
+            const snapshotEventIndex = Number(snapshot.ballEventIndex);
+            if (updateSnapshotDismissal(snapshot, snapshotEventIndex, true)) redoSnapshotsChanged = true;
+        }
+        match.markModified("ballEvents");
+        match.markModified(event.innings);
+        if (lastSnapshotsChanged) match.markModified("lastBallSnapshots");
+        if (redoSnapshotsChanged) match.markModified("redoBallSnapshots");
+        await match.save();
+
+        if (match.mvpAwarded) {
+            const nextMvp = computeMVP(match)[0] || null;
+            const previousId = previousMvp ? String(previousMvp.id) : null;
+            const nextId = nextMvp ? String(nextMvp.id) : null;
+            if (previousId !== nextId) {
+                if (previousId) {
+                    await Player.updateOne(
+                        { _id: previousId, matchMvpCount: { $gt: 0 } },
+                        { $inc: { matchMvpCount: -1 } }
+                    );
+                }
+                if (nextId) await Player.findByIdAndUpdate(nextId, { $inc: { matchMvpCount: 1 } });
+            }
+        }
+
+        return res.json({ ok: true });
+    } catch (err) {
+        console.error("fielding_attribution_failed", {
+            tournamentId: req.params.id,
+            matchId: req.body && req.body.matchId,
+            eventIndex: req.body && req.body.eventIndex,
+            message: err.message,
+            stack: err.stack,
+        });
+        return res.status(500).json({ ok: false, error: "fielding_attribution_failed" });
     }
 };
 
@@ -409,7 +678,9 @@ exports.createMatch = async (req, res) => {
         // Only counts fixture-stage matches — auto-created semifinal/final
         // matches don't count against the fixture limit.
         if (Number.isFinite(tournament.totalFixtures) && tournament.totalFixtures !== null) {
-            const existingCount = await Match.countDocuments({ tournamentId: tournament._id, stage: "fixture" });
+            const existingCount = await Match.countDocuments({
+                tournamentId: tournament._id, stage: "fixture", isTemporary: { $ne: true },
+            });
             if (existingCount >= tournament.totalFixtures) {
                 return res.redirect("/tcl/session/" + tournamentId + "?error=fixtures_full");
             }
@@ -431,6 +702,7 @@ exports.createMatch = async (req, res) => {
         const existingFixture = tournament.overs ? null : await Match.findOne({
             tournamentId: tournament._id,
             stage: "fixture",
+            isTemporary: { $ne: true },
         }).sort({ createdAt: 1 }).select("overs").lean();
         const overs = tournament.overs || existingFixture?.overs || 6;
         const battingFirstKey = battingFirst === "team2" ? "team2" : "team1";
@@ -457,6 +729,47 @@ exports.createMatch = async (req, res) => {
                 batting: team2.players.map((p) => toBattingRow(p, team2.captain?._id)),
                 bowling: team1.players.map((p) => toBowlingRow(p, team1.captain?._id)),
             },
+        });
+        res.redirect("/turfs/live/" + match._id);
+    } catch (err) {
+        console.log(err);
+        res.redirect("/tcl/session/" + tournamentId + "?error=create_match_failed");
+    }
+};
+
+exports.createTemporaryMatch = async (req, res) => {
+    const tournamentId = req.params.id;
+    try {
+        const tournament = await Tournament.findOne({ _id: tournamentId, status: "active" });
+        if (!tournament) return res.redirect("/tcl?error=not_found");
+
+        const teams = await Team.find({}).select("players").lean();
+        const playerIds = [...new Set((teams || []).flatMap((team) =>
+            (team.players || []).map(playerReferenceId).filter(Boolean)
+        ))];
+        const players = playerIds.length
+            ? await Player.find({ _id: { $in: playerIds } }).select("_id")
+            : [];
+        if (players.length < 3) {
+            return res.redirect("/tcl/session/" + tournamentId + "?error=temporary_match_needs_players");
+        }
+
+        const firstFixture = tournament.overs ? null : await Match.findOne({
+            tournamentId: tournament._id,
+            stage: "fixture",
+            isTemporary: { $ne: true },
+        }).sort({ createdAt: 1 }).select("overs").lean();
+        const overs = tournament.overs || firstFixture?.overs || 6;
+        const battingFirst = req.body.battingFirst === "team2" ? "team2" : "team1";
+        const match = await Match.create({
+            overs,
+            battingFirst,
+            currentInnings: battingFirst,
+            tournamentId: tournament._id,
+            isTemporary: true,
+            stage: "fixture",
+            team1: { name: "Temporary Team 1", batting: [], bowling: [] },
+            team2: { name: "Temporary Team 2", batting: [], bowling: [] },
         });
         res.redirect("/turfs/live/" + match._id);
     } catch (err) {

@@ -31,6 +31,104 @@
     font-weight: 600;
 }
 
+.tcl-fielding-count {
+    align-items: center;
+    background: var(--color-amber-alt);
+    border-radius: 999px;
+    color: var(--color-ink-deep);
+    display: inline-flex;
+    font-size: 12px;
+    font-weight: 800;
+    justify-content: center;
+    min-width: 20px;
+    padding: 2px 6px;
+}
+
+.tcl-fielding-modal {
+    max-height: 85vh;
+    max-width: 680px;
+    overflow-y: auto;
+    width: calc(100% - 32px);
+}
+
+.tcl-fielding-modal > p {
+    color: var(--color-text-soft);
+    margin: 0 0 16px;
+}
+
+.tcl-fielding-list {
+    display: grid;
+    gap: 10px;
+}
+
+.tcl-fielding-entry {
+    align-items: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-input-border);
+    border-radius: 10px;
+    display: flex;
+    gap: 14px;
+    justify-content: space-between;
+    padding: 12px;
+}
+
+.tcl-fielding-details,
+.tcl-fielding-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.tcl-fielding-details {
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tcl-fielding-details > span {
+    color: var(--color-text-soft);
+    font-size: 13px;
+}
+
+.tcl-fielding-controls {
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.tcl-fielding-picker-player {
+    min-width: 0;
+}
+
+.tcl-fielding-picker-player.is-unavailable {
+    cursor: not-allowed;
+    opacity: 0.35;
+}
+
+.tcl-fielding-picker-team {
+    color: var(--color-text-muted);
+    font-size: 11px;
+    line-height: 1.2;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.tcl-fielding-empty {
+    color: var(--color-text-soft);
+    margin: 0;
+    padding: 14px 0;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .tcl-fielding-entry {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .tcl-theme #cardPickerOverlay .picker-modal {
+        max-width: 680px;
+    }
+}
+
 .tcl-theme .resume-live-badge {
     background: var(--color-amber-bright);
     color: var(--color-ink-deep);

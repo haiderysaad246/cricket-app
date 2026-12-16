@@ -14,7 +14,7 @@ exports.index = async (req, res) => {
         // Super Over matches are a separate Match doc (reusing the scoring
         // engine) and must never count toward points/NRR — the tied match
         // that spawned them already counted itself as a tie.
-        const matchFilter = { status: 'completed', stage: { $ne: 'superover' } };
+        const matchFilter = { status: 'completed', stage: { $ne: 'superover' }, isTemporary: { $ne: true } };
         if (tournamentId) matchFilter.tournamentId = tournamentId;
 
         const matches = await Match.find(matchFilter).lean();
@@ -28,6 +28,7 @@ exports.index = async (req, res) => {
             const tournamentMatches = await Match.find({
                 tournamentId,
                 stage: { $ne: 'superover' },
+                isTemporary: { $ne: true },
             }).select('team1TeamId team2TeamId team1.name team2.name').lean();
             for (const match of tournamentMatches) {
                 for (const [teamKey, teamIdKey] of [['team1', 'team1TeamId'], ['team2', 'team2TeamId']]) {

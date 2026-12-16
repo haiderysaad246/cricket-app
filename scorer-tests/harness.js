@@ -54,6 +54,7 @@ async function boot() {
         virtualConsole: vc,
         beforeParse(window) {
             window.alert = (m) => errors.push('ALERT: ' + m);
+            window.HTMLElement.prototype.scrollIntoView = () => {};
             window.fetch = async (url, opts) => {
                 const body = JSON.parse(opts.body);
                 if (/\/setup$/.test(url)) {
@@ -91,11 +92,7 @@ async function boot() {
             const item = [...doc.querySelectorAll('.ig-picker-item')].find((i) => i.querySelector('.ig-picker-name').textContent === name);
             if (!item) throw new Error(`"${name}" not offered. Offered: ` + [...doc.querySelectorAll('.ig-picker-name')].map((n) => n.textContent).join(','));
             ui.click(item);
-            const runoutPicker = doc.getElementById('cardPickerGrid').classList.contains('runout-picker-grid');
-            const runoutSelectionsComplete = ['out', 'fielder'].every((section) =>
-                doc.querySelector(`[data-runout-section="${section}"] .ig-picker-selected`)
-            );
-            if (!runoutPicker || runoutSelectionsComplete) ui.click(doc.getElementById('confirmCardPicker'));
+            ui.click(doc.getElementById('confirmCardPicker'));
         },
         offered() {
             const runoutBatters = doc.querySelector('[data-runout-section="out"]');
@@ -107,6 +104,17 @@ async function boot() {
         card() { const c = doc.getElementById('pendingRunoutCard'); return c.hidden ? null : c.textContent.replace(/\s+/g, ' ').trim(); },
         check() { const b = doc.querySelector('[data-confirm-runout],[data-confirm-pending]'); if (!b) throw new Error('no check button'); ui.click(b); },
         discard() { const b = doc.querySelector('[data-cancel-runout],[data-cancel-pending]'); if (!b) throw new Error('no discard button'); ui.click(b); },
+        runoutForm(name, runs) {
+            if (!ui.pickerOpen() || !doc.querySelector('.runout-picker-modal')) throw new Error('run-out form not open');
+            const player = [...doc.querySelectorAll('[data-runout-form-player]')]
+                .find((item) => item.querySelector('.ig-picker-name').textContent === name);
+            if (!player) throw new Error(`run-out player "${name}" not offered`);
+            ui.click(player);
+            const runButton = doc.querySelector(`[data-runout-form-runs="${runs}"]`);
+            if (!runButton) throw new Error(`run-out runs option "${runs}" not available`);
+            ui.click(runButton);
+            ui.click(doc.getElementById('confirmCardPicker'));
+        },
         back() { ui.click(doc.getElementById('scorePadBackBar')); },
         close() { ui.click(doc.getElementById('cardPickerCloseBtn')); },
         async settle() { await sleep(450); },
@@ -121,9 +129,10 @@ async function boot() {
     ui.openNoBall = () => ui.padData('parent', 'noball');
     ui.stageRunout = (fielder, outBatter, runs, newBat) => {
         ui.openOut(); ui.padData('action', 'regularrunout');
-        ui.pick(fielder); ui.pick(outBatter); ui.padData('runoutruns', runs); ui.pick(newBat);
+        ui.runoutForm(outBatter, runs);
+        if (ui.pickerOpen()) ui.pick(newBat);
     };
-    ui.stageCatch = (fielder, newBat) => { ui.openOut(); ui.padData('dismissal', 'catch'); ui.pick(fielder); ui.pick(newBat); };
+    ui.stageCatch = (fielder, newBat) => { ui.openOut(); ui.padData('dismissal', 'catch'); ui.pick(newBat); };
     ui.stageNoBall = (opt) => { ui.openNoBall(); ui.padData('nb', opt); };
     return ui;
 }

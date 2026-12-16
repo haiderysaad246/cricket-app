@@ -74,7 +74,6 @@ const start = async () => { const id = newMatch(); await api(id).open(1, 2, 1); 
         click(ui.doc.querySelector('#liveScoreSummaryWrapper .live-bowler-col .live-player-line'));
         click(ui.doc.querySelector('[data-choice="change"]'));
         await new Promise((resolve) => setTimeout(resolve, 30));
-        click(ui.doc.querySelector('[data-picker-add-substitute]'));
         t.ok(!ui.offered().includes('B2'), 'wrong-only bowler was offered for a normal change');
     });
 

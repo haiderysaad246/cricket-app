@@ -108,6 +108,7 @@
         %>
             <div class="live-needed-row">Need <%= liveRunsNeeded %> runs in <%= liveBallsLeft %> balls</div>
         <% } %>
+    <% } %>
 
         <div class="live-summary-footer">
             <% if (typeof chain !== 'undefined' && chain && chain.length > 1) { %>
@@ -120,7 +121,7 @@
                     </select>
                 </div>
             <% } %>
-            <% if (typeof showEndInningsButton !== 'undefined' && showEndInningsButton && match.status === 'live') { %>
+            <% if (typeof showRotateStrikeButton !== 'undefined' && showRotateStrikeButton && match.status === 'live') { %>
                 <div class="live-footer-item">
                     <button type="button" class="live-rotate-strike-btn" data-action="rotate-strike" title="Rotate strike" aria-label="Rotate strike">
                         <i class="fa-solid fa-rotate" aria-hidden="true"></i>
@@ -139,5 +140,4 @@
                 <% } %>
             </div>
         </div>
-    <% } %>
 </div>

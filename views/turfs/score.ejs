@@ -11,12 +11,11 @@
                 <span>Back to Match</span>
             </a>
             <div id="liveScoreSummaryWrapper">
-                <%- include('./includes/live-score-summary.ejs', { match, showEndInningsButton: true }) %>
+                <%- include('./includes/live-score-summary.ejs', { match, showEndInningsButton: true, showRotateStrikeButton: true }) %>
             </div>
         </div>
 
-        <!-- The pending run-out review sits between the score-pad header
-             and its controls; ordinary score choices submit immediately. -->
+        <!-- Score entries submit as soon as all required choices are complete. -->
         <div class="score-page-input-box" id="scoreInputBox">
             <button type="button" class="score-pad-undo-btn" id="scorePadUndoBtn" title="Undo last ball" style="display:none;">
     <i class="fa-solid fa-rotate-left"></i>

@@ -37,10 +37,11 @@
                 const liveWicketCap = match.isSuperOver
                     ? 2
                     : (liveCurrentTeam.wicketLimit || Math.max(0, (liveCurrentTeam.batting || []).length - 1));
-                const showEndInningsButton = match.status === 'live'
+                const showEndInningsButton = match.status === 'live';
+                const showRotateStrikeButton = match.status === 'live'
                     && (liveCurrentTeam.wickets || 0) >= liveWicketCap;
             %>
-            <%- include('./includes/live-score-summary.ejs', { match, chain, showEndInningsButton }) %>
+            <%- include('./includes/live-score-summary.ejs', { match, chain, showEndInningsButton, showRotateStrikeButton }) %>
         </div>
 
         <% const battingFirstTeam = match.battingFirst === 'team2' ? match.team2 : match.team1; %>

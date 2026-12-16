@@ -7,6 +7,7 @@ const fixtures = [
     { status: "live", stage: "fixture", team1: { legalBalls: 1 }, team2: {} },
     { status: "live", stage: "fixture", team1: {}, team2: {} },
     { status: "live", stage: "fixture", team1: {}, team2: {} },
+    { status: "completed", stage: "fixture", isTemporary: true, team1: {}, team2: {} },
 ];
 let tournamentSaveCount = 0;
 const tournament = {

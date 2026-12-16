@@ -53,7 +53,7 @@
         if (!team) return false;
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || (team.batting || []).length - 1);
         return team.legalBalls >= match.overs * 6
-            || team.wickets >= wicketCap
+            || (!match.isTemporary && team.wickets >= wicketCap)
             || !!team.endedEarly;
     }
 
@@ -80,7 +80,8 @@
         const secondWicketCap = match.isSuperOver ? 2 : (second.wicketLimit || second.batting.length - 1);
         const finished = second.totalRuns >= target
             || second.legalBalls >= match.overs * 6
-            || second.wickets >= secondWicketCap;
+            || (!match.isTemporary && second.wickets >= secondWicketCap)
+            || !!second.endedEarly;
         if (!finished) return;
         if (second.totalRuns > first.totalRuns) {
             const wicketsLeft = secondWicketCap - second.wickets;
@@ -115,7 +116,7 @@
                 || String(team.overBowlerBase.bowlerId) !== String(spellBowler.id))) {
             team.overBowlerBase = bowlerBase(team, spellBowler, overIndex);
         }
-        if (!team.overStarted) {
+        if (!team.overStarted && type !== "retire") {
             team.currentOverBalls = [];
             team.currentOverRuns = 0;
             team.overStarted = true;
@@ -124,7 +125,6 @@
         if (type === "retire") {
             const outRow = findRow(team.batting, body.outPlayerId);
             if (!outRow) return { ok: false, error: "invalid_player" };
-            unlockWaitingBatters(team, outRow.id);
             outRow.status = "retired";
             outRow.inSubstitution = true;
             outRow.dismissalText = "Retired Out";

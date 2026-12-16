@@ -16,6 +16,10 @@
         <% } %>
 
         <% const liveMatch = matches.find(m => m.status === 'live') || null; %>
+        <% const pendingFieldingCount = (fieldingMatches || []).reduce((count, match) => count + (match.ballEvents || []).filter((event) => {
+            const payload = event && event.payload;
+            return payload && payload.type === 'out' && ['catch', 'runout', 'stumping'].includes(payload.outType) && !payload.fielderId;
+        }).length, 0); %>
         <% const tournamentOvers = tournament.overs || (matches.find(m => m.stage === 'fixture') || {}).overs || 6; %>
         <div class="resume-match-card" style="margin-bottom:16px; position:relative;">
             <div class="resume-match-info">
@@ -43,9 +47,20 @@
                             <span>Add Match</span>
                         </button>
                     <% } %>
+                    <% if (teams.length > 0) { %>
+                        <button type="button" class="toolbar-btn" id="addTemporaryMatchBtn">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Add Temporary Match</span>
+                        </button>
+                    <% } %>
                     <button type="button" class="toolbar-btn" id="tournamentSettingsBtn">
                         <i class="fa-solid fa-gear"></i>
                         <span>Tournament Settings</span>
+                    </button>
+                    <button type="button" class="toolbar-btn" id="fieldingAttributionBtn">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>Fielding Records</span>
+                        <span class="tcl-fielding-count"><%= pendingFieldingCount %></span>
                     </button>
                     <form action="/tcl/session/<%= tournament._id %>/delete" method="POST"
                           onsubmit="return confirm('Delete this tournament? This permanently removes it and every match scheduled inside it. This cannot be undone.');">
@@ -73,6 +88,19 @@
                 </a>
             </div>
         </div>
+        <% if (isAdmin) { %>
+            <div class="confirm-overlay" id="fieldingAttributionOverlay" style="display:none;">
+                <div class="confirm-modal tcl-fielding-modal" role="dialog" aria-modal="true" aria-labelledby="fieldingAttributionTitle">
+                    <button type="button" class="score-pad-close-btn modal-x-close" id="closeFieldingAttribution" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <h2 id="fieldingAttributionTitle">Fielding Records</h2>
+                    <p>Assign fielders for catches, run outs, and stumpings recorded during scoring.</p>
+                    <div id="fieldingAttributionList" class="tcl-fielding-list" aria-live="polite"></div>
+                </div>
+            </div>
+            <%- include('../includes/card-picker.ejs') %>
+        <% } %>
         <div class="scorecard-tabs" id="turfStatTabs">
             <button type="button" class="scorecard-tab turf-stat-tab active" data-stat="matches">Matches</button>
             <button type="button" class="scorecard-tab turf-stat-tab" data-stat="mvp"><i class="fa-solid fa-star"></i> MVP</button>
@@ -106,7 +134,9 @@
             <%
                 // Match numbers follow original creation order (1,2,3...)
                 // regardless of the live/upcoming/completed display sort.
-                const matchOrder = [...matches].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                const matchOrder = matches
+                    .filter((match) => match.stage === 'fixture' && !match.isTemporary)
+                    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
                 const matchNumber = (m) => matchOrder.findIndex((x) => String(x._id) === String(m._id)) + 1;
             %>
             <div class="tcl-match-grid">
@@ -138,7 +168,7 @@
                             </div>
                         </div>
                         <div class="tcl-match-card-meta">
-                            <% if (m.stage === 'superover') { %>Super Over<% } else if (m.stage === 'semifinal') { %>Semifinal<% } else if (m.stage === 'final') { %>Final<% } else { %>Match <%= matchNumber(m) %><% } %>
+                            <% if (m.isTemporary) { %>Temporary Match<% } else if (m.stage === 'superover') { %>Super Over<% } else if (m.stage === 'semifinal') { %>Semifinal<% } else if (m.stage === 'final') { %>Final<% } else { %>Match <%= matchNumber(m) %><% } %>
                             &middot; <%= m.overs %> overs a side
                         </div>
                         <% if (isAdmin && m.status === 'live' && !started) { %>
@@ -219,6 +249,40 @@
         </div>
     </div>
 
+    <% if (isAdmin && teams.length > 0) { %>
+        <div class="confirm-overlay" id="addTemporaryMatchOverlay">
+            <div class="confirm-modal turf-form-modal">
+                <button type="button" class="score-pad-close-btn modal-x-close" id="closeAddTemporaryMatch" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h2 class="add-player-title">Add Temporary Match — <%= tournament.name %></h2>
+                <p>Players from all team rosters will be available as substitutes. Temporary matches do not affect the points table.</p>
+                <form action="/tcl/session/<%= tournament._id %>/temporary-match" method="POST" class="add-player-form">
+                    <div class="form-group">
+                        <label>Which team bats first?</label>
+                        <div class="toss-choice-group">
+                            <label class="toss-choice">
+                                <input type="radio" name="battingFirst" value="team1" checked autocomplete="off">
+                                <span>Temporary Team 1</span>
+                            </label>
+                            <label class="toss-choice">
+                                <input type="radio" name="battingFirst" value="team2" autocomplete="off">
+                                <span>Temporary Team 2</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="toolbar-btn" id="cancelAddTemporaryMatch">Cancel</button>
+                        <button type="submit" class="toolbar-btn toolbar-btn-primary">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Create Temporary Match</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <% } %>
+
 <% if (isAdmin) { %>
     <div class="confirm-overlay" id="tournamentSettingsOverlay">
         <div class="confirm-modal turf-form-modal">
@@ -294,6 +358,8 @@
 
 <script>
         window.TURF_MATCHES = <%- JSON.stringify(matches) %>;
+        window.TCL_FIELDING_MATCHES = <%- JSON.stringify(fieldingMatches || []) %>;
+        window.TCL_TOURNAMENT_PLAYERS = <%- JSON.stringify(tournamentPlayers || []) %>;
     </script>
     <!-- mvp.js exposes window.CricketMVP, which turf-stats.js uses to
          compute the cross-match MVP leaderboard points. It must load
@@ -302,6 +368,183 @@
     <script src="/js/turf-stats.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const fieldingOverlay = document.getElementById('fieldingAttributionOverlay');
+            const fieldingList = document.getElementById('fieldingAttributionList');
+            const fieldingMatches = window.TCL_FIELDING_MATCHES || [];
+            const tournamentPlayers = window.TCL_TOURNAMENT_PLAYERS || [];
+            const escapeFieldingText = (value) => String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const pendingFieldingEvents = () => fieldingMatches.flatMap((match) =>
+                (match.ballEvents || []).map((event, eventIndex) => ({ match, event, eventIndex }))
+                    .filter(({ event }) => {
+                        const payload = event && event.payload;
+                        return payload && payload.type === 'out'
+                            && ['catch', 'runout', 'stumping'].includes(payload.outType)
+                            && !payload.fielderId;
+                    })
+            );
+            const renderFieldingEvents = () => {
+                if (!fieldingList) return;
+                const pending = pendingFieldingEvents();
+                if (!pending.length) {
+                    fieldingList.innerHTML = '<p class="tcl-fielding-empty">All fielding records are assigned.</p>';
+                    return;
+                }
+                fieldingList.innerHTML = pending.map(({ match, event, eventIndex }) => {
+                    const payload = event.payload;
+                    const battingTeam = match[event.innings] || {};
+                    const batter = (battingTeam.batting || []).find((row) =>
+                        String(row.id) === String(payload.outPlayerId)
+                    );
+                    const dismissedName = batter ? batter.name : (event.striker || 'Unknown batter');
+                    const outType = payload.outType === 'runout' ? 'Run out'
+                        : (payload.outType === 'stumping' ? 'Stumping' : 'Catch');
+                    const matchName = `${match.team1.name} vs ${match.team2.name}${match.stage === 'superover' ? ' (Super Over)' : ''}`;
+                    return `
+                        <div class="tcl-fielding-entry">
+                            <div class="tcl-fielding-details">
+                                <strong>${escapeFieldingText(outType)} · ${escapeFieldingText(dismissedName)}</strong>
+                                <span>${escapeFieldingText(matchName)} · ${escapeFieldingText(battingTeam.name || 'Unknown team')}</span>
+                                <span>Over ${escapeFieldingText(event.over || '?')}.${escapeFieldingText(event.ball || '?')}</span>
+                            </div>
+                            <div class="tcl-fielding-controls">
+                                <button type="button" class="toolbar-btn toolbar-btn-primary" data-assign-fielding
+                                    data-match-id="${escapeFieldingText(match._id)}"
+                                    data-event-index="${eventIndex}" data-event-id="${escapeFieldingText(event.eventId || '')}">
+                                    Assign
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            };
+            const fieldingBtn = document.getElementById('fieldingAttributionBtn');
+            const pickerOverlay = document.getElementById('cardPickerOverlay');
+            const pickerGrid = document.getElementById('cardPickerGrid');
+            const pickerTitle = document.getElementById('cardPickerTitle');
+            const pickerConfirm = document.getElementById('confirmCardPicker');
+            let activeFieldingTarget = null;
+            let selectedFielderId = null;
+            const closeFieldingPicker = () => {
+                if (pickerOverlay) pickerOverlay.style.display = 'none';
+                activeFieldingTarget = null;
+                selectedFielderId = null;
+            };
+            const openFieldingPicker = (button) => {
+                const match = fieldingMatches.find((item) => String(item._id) === button.dataset.matchId);
+                const eventIndex = Number(button.dataset.eventIndex);
+                const event = match && (button.dataset.eventId
+                    ? (match.ballEvents || []).find((item) => item.eventId === button.dataset.eventId)
+                    : (match.ballEvents || [])[eventIndex]);
+                const battingTeam = event && match[event.innings];
+                const payload = event && event.payload;
+                if (!match || !event || !battingTeam || !payload || payload.fielderId) {
+                    window.alert('This record has changed. Reload the page and try again.');
+                    return;
+                }
+
+                const fieldingPlayers = battingTeam.bowling || [];
+                const eligiblePlayerIds = new Set(fieldingPlayers
+                    .filter((player) => payload.outType !== 'stumping' || player.name !== event.bowler)
+                    .map((player) => String(player.id)));
+                activeFieldingTarget = {
+                    matchId: match._id,
+                    eventIndex,
+                    eventId: event.eventId || '',
+                };
+                selectedFielderId = null;
+                pickerTitle.textContent = 'Select Fielder';
+                pickerGrid.classList.remove('runout-picker-grid');
+                pickerGrid.classList.add('ig-picker-grid');
+                pickerGrid.innerHTML = tournamentPlayers.length
+                    ? Array.from({ length: Math.ceil(tournamentPlayers.length / 10) }, (_, pageIndex) => `
+                        <div class="ig-picker-page">
+                            ${tournamentPlayers.slice(pageIndex * 10, pageIndex * 10 + 10).map((player) => {
+                                const isEligible = eligiblePlayerIds.has(String(player.id));
+                                return `
+                                    <div class="ig-picker-item tcl-fielding-picker-player${isEligible ? '' : ' is-unavailable'}"
+                                         data-id="${escapeFieldingText(player.id)}" aria-disabled="${!isEligible}">
+                                        <div class="ig-picker-avatar-ring">
+                                            <img src="${escapeFieldingText(player.image || '/images/placeholder-player.svg')}"
+                                                 alt="${escapeFieldingText(player.name)}"
+                                                 onerror="this.onerror=null;this.src='/images/placeholder-player.svg';">
+                                            <span class="ig-picker-check"><i class="fa-solid fa-check"></i></span>
+                                        </div>
+                                        <span class="ig-picker-name">${escapeFieldingText(player.name)}</span>
+                                        <span class="tcl-fielding-picker-team">${escapeFieldingText((player.teamNames || []).join(', '))}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `).join('')
+                    : '<p class="picker-empty-message">No tournament players are available.</p>';
+                pickerOverlay.style.display = 'flex';
+            };
+            if (fieldingBtn && fieldingOverlay && fieldingList) {
+                fieldingBtn.addEventListener('click', () => {
+                    renderFieldingEvents();
+                    fieldingOverlay.style.display = 'flex';
+                });
+                document.getElementById('closeFieldingAttribution').addEventListener('click', () => {
+                    fieldingOverlay.style.display = 'none';
+                });
+                fieldingOverlay.addEventListener('click', (event) => {
+                    if (event.target === fieldingOverlay) fieldingOverlay.style.display = 'none';
+                });
+                fieldingList.addEventListener('click', async (event) => {
+                    const button = event.target.closest('[data-assign-fielding]');
+                    if (!button) return;
+                    openFieldingPicker(button);
+                });
+            }
+            if (pickerOverlay && pickerGrid && pickerTitle && pickerConfirm) {
+                pickerGrid.addEventListener('click', (event) => {
+                    const player = event.target.closest('.ig-picker-item');
+                    if (!player || player.getAttribute('aria-disabled') === 'true') return;
+                    pickerGrid.querySelectorAll('.ig-picker-item').forEach((item) => item.classList.remove('ig-picker-selected'));
+                    player.classList.add('ig-picker-selected');
+                    selectedFielderId = player.dataset.id;
+                });
+                document.getElementById('cancelCardPicker').addEventListener('click', closeFieldingPicker);
+                pickerOverlay.addEventListener('click', (event) => {
+                    if (event.target === pickerOverlay) closeFieldingPicker();
+                });
+                pickerConfirm.addEventListener('click', async () => {
+                    if (!activeFieldingTarget) return;
+                    if (!selectedFielderId) {
+                        window.alert('Please select a player from the event fielding team.');
+                        return;
+                    }
+                    pickerConfirm.disabled = true;
+                    try {
+                        const response = await fetch('/tcl/session/<%= tournament._id %>/fielding-attribution', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({
+                                matchId: activeFieldingTarget.matchId,
+                                eventIndex: activeFieldingTarget.eventIndex,
+                                eventId: activeFieldingTarget.eventId,
+                                fielderId: selectedFielderId,
+                            }),
+                        });
+                        const data = await response.json();
+                        if (!response.ok || !data.ok) {
+                            const errors = {
+                                fielding_event_changed: 'This record has changed. Reload the page and try again.',
+                                fielder_not_in_match: "That player is not in this match's fielding team.",
+                                stumper_cannot_be_bowler: 'The current bowler cannot be selected as the stumper.',
+                            };
+                            throw new Error(errors[data.error] || 'Could not assign the fielder.');
+                        }
+                        window.location.reload();
+                    } catch (error) {
+                        window.alert(error.message || 'Could not assign the fielder.');
+                        pickerConfirm.disabled = false;
+                    }
+                });
+            }
+
             const overlay = document.getElementById('addMatchOverlay');
             const addBtn = document.getElementById('addMatchBtn');
             if (addBtn) addBtn.addEventListener('click', () => { overlay.style.display = 'flex'; });
@@ -315,6 +558,18 @@
             document.querySelectorAll('#cancelAddMatch, #closeAddMatch').forEach((btn) => {
                 btn.addEventListener('click', () => { overlay.style.display = 'none'; });
             });
+
+            const temporaryOverlay = document.getElementById('addTemporaryMatchOverlay');
+            const temporaryAddBtn = document.getElementById('addTemporaryMatchBtn');
+            if (temporaryOverlay && temporaryAddBtn) {
+                temporaryAddBtn.addEventListener('click', () => { temporaryOverlay.style.display = 'flex'; });
+                document.querySelectorAll('#cancelAddTemporaryMatch, #closeAddTemporaryMatch').forEach((btn) => {
+                    btn.addEventListener('click', () => { temporaryOverlay.style.display = 'none'; });
+                });
+                temporaryOverlay.addEventListener('click', (event) => {
+                    if (event.target === temporaryOverlay) temporaryOverlay.style.display = 'none';
+                });
+            }
 
             const settingsOverlay = document.getElementById('tournamentSettingsOverlay');
             const settingsBtn = document.getElementById('tournamentSettingsBtn');

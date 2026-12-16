@@ -80,6 +80,15 @@ const TeamStub = {
                 .map((id) => ({ _id: id })),
         }];
     },
+    async exists({ players } = {}) {
+        return players && db.players.has(String(players)) ? { _id: 'team' } : null;
+    },
+};
+const TournamentStub = {
+    findById() {
+        return { select() { return this; }, async lean() { return null; } };
+    },
+    async findOne() { return null; },
 };
 function stub(rel, exp) {
     const f = require.resolve(path.join(ROOT, rel));
@@ -88,7 +97,8 @@ function stub(rel, exp) {
 stub('models/matches.js', MatchStub);
 stub('models/player.model.js', PlayerStub);
 stub('models/turfs.js', TurfStub);
-['models/counters.js', 'models/tcl.model.js', 'models/session.model.js'].forEach((m) => stub(m, {}));
+stub('models/tcl.model.js', TournamentStub);
+['models/counters.js', 'models/session.model.js'].forEach((m) => stub(m, {}));
 stub('models/team.model.js', TeamStub);
 const ctrl = require(path.join(ROOT, 'controllers/turf.controller.js'));
 const { computeMVP } = require(path.join(ROOT, 'utils/mvp.js'));

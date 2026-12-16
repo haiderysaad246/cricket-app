@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!match) return; // not on the score page
     const matchId = match._id;
     let team = match[match.currentInnings];
+    const setupPicks = {};
     const substitutionsEnabled = Boolean(match.tournamentId);
     let substitutePlayers = Array.isArray(window.SUBSTITUTE_PLAYERS) ? window.SUBSTITUTE_PLAYERS : [];
     let isSubmitting = false; // guards non-ball actions (undo, setup, end innings)
@@ -66,8 +67,6 @@ document.addEventListener('DOMContentLoaded', () => {
             redoSnapshots: JSON.parse(JSON.stringify(redoSnapshots)),
             pendingBatches: JSON.parse(JSON.stringify(pendingBatches)),
             unsentBalls: JSON.parse(JSON.stringify(unsentBalls)),
-            pendingRunout: pendingRunout ? JSON.parse(JSON.stringify(pendingRunout)) : null,
-            pendingScoring: pendingScoring ? JSON.parse(JSON.stringify(pendingScoring)) : null,
             savedAt: Date.now(),
         };
     }
@@ -138,6 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function restorePendingScore() {
+        let recoveredPendingBody = null;
         try {
             if (!window.ScoreStorage) throw new Error('indexeddb_unavailable');
             const saved = await window.ScoreStorage.load(matchId);
@@ -158,38 +158,34 @@ document.addEventListener('DOMContentLoaded', () => {
                     || savedUnsent.some((action) => !action.body || !action.body.clientActionId || !action.predicted)) {
                     throw new Error('indexeddb_score_record_invalid');
                 }
+                recoveredPendingBody = saved.pendingRunout
+                    ? runoutBallBody(saved.pendingRunout)
+                    : (saved.pendingScoring ? saved.pendingScoring.body : null);
                 if (!savedBatches.length && !savedUnsent.length) {
                     const cacheMatchesServer = saved.match.updatedAt === match.updatedAt
                         && statesMatch(saved.match, match)
                         && JSON.stringify(saved.undoSnapshots || []) === JSON.stringify(undoSnapshots)
                         && JSON.stringify(saved.redoSnapshots || []) === JSON.stringify(redoSnapshots);
-                    if (cacheMatchesServer) {
-                        pendingRunout = saved.pendingRunout || null;
-                        pendingScoring = saved.pendingScoring || null;
-                        renderPendingRunout();
-                    } else {
-                        pendingRunout = null;
-                        pendingScoring = null;
+                    if (!cacheMatchesServer) {
+                        recoveredPendingBody = null;
                         await window.ScoreStorage.save(storageRecord());
                     }
-                    return;
+                } else {
+                    match = saved.match;
+                    undoSnapshots = saved.undoSnapshots || match.lastBallSnapshots || [];
+                    redoSnapshots = saved.redoSnapshots || match.redoBallSnapshots || [];
+                    match.lastBallSnapshots = undoSnapshots;
+                    match.redoBallSnapshots = redoSnapshots;
+                    match.lastBallSnapshotCount = undoSnapshots.length;
+                    match.redoBallSnapshotCount = redoSnapshots.length;
+                    pendingBatches = savedBatches;
+                    unsentBalls = savedUnsent;
+                    pendingBalls = unsentBalls.length
+                        + pendingBatches.reduce((count, batch) => count + (batch.actions || []).length, 0);
+                    window.MATCH = match;
+                    handleMatchUpdate(match, false, true);
+                    showScoreNotice('Restored unconfirmed scoring from this device. Uploading it to the server now.');
                 }
-                match = saved.match;
-                pendingRunout = saved.pendingRunout || null;
-                pendingScoring = saved.pendingScoring || null;
-                undoSnapshots = saved.undoSnapshots || match.lastBallSnapshots || [];
-                redoSnapshots = saved.redoSnapshots || match.redoBallSnapshots || [];
-                match.lastBallSnapshots = undoSnapshots;
-                match.redoBallSnapshots = redoSnapshots;
-                match.lastBallSnapshotCount = undoSnapshots.length;
-                match.redoBallSnapshotCount = redoSnapshots.length;
-                pendingBatches = savedBatches;
-                unsentBalls = savedUnsent;
-                pendingBalls = unsentBalls.length
-                    + pendingBatches.reduce((count, batch) => count + (batch.actions || []).length, 0);
-                window.MATCH = match;
-                handleMatchUpdate(match, false, true);
-                showScoreNotice('Restored unconfirmed scoring from this device. Uploading it to the server now.');
             }
         } catch (err) {
             console.error('score_local_restore_failed', err);
@@ -199,6 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updateUndoBtn();
         }
 
+        if (recoveredPendingBody) queueBall(recoveredPendingBody);
         pendingBatches.forEach(enqueueBatchUpload);
         if (unsentBalls.length) flushBallQueue();
     }
@@ -537,29 +534,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
 
                 ${targetNeededHtml}
-
-                <div class="live-summary-footer">
-                    ${m.status === 'live' ? `
-                        <div class="live-footer-item">
-                            <button type="button" class="live-rotate-strike-btn" data-action="rotate-strike" title="Rotate strike" aria-label="Rotate strike">
-                                <i class="fa-solid fa-rotate" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    ` : ''}
-                    <div class="live-footer-item">
-                        <span class="live-footer-label">Extras</span>
-                        <span class="live-footer-value">${liveExtras} <span class="scorecard-extras-detail">(W ${liveTeam.extraWides || 0}, NB ${liveTeam.extraNoBalls || 0}) = ${liveExtras}</span></span>
-                    </div>
-                    <div class="live-footer-item live-footer-item-right">
-                        ${m.status === 'live' ? `
-                            <button type="button" class="live-end-innings-btn" data-action="end-innings" title="End innings" aria-label="End innings">
-                                <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
-                            </button>
-                        ` : ''}
-                    </div>
-                </div>
             `;
         }
+
+        const summaryFooterHtml = `
+            <div class="live-summary-footer">
+                ${m.status === 'live' ? `
+                    <div class="live-footer-item">
+                        <button type="button" class="live-rotate-strike-btn" data-action="rotate-strike" title="Rotate strike" aria-label="Rotate strike">
+                            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                ` : ''}
+                <div class="live-footer-item">
+                    <span class="live-footer-label">Extras</span>
+                    <span class="live-footer-value">${liveExtras} <span class="scorecard-extras-detail">(W ${liveTeam.extraWides || 0}, NB ${liveTeam.extraNoBalls || 0}) = ${liveExtras}</span></span>
+                </div>
+                <div class="live-footer-item live-footer-item-right">
+                    ${m.status === 'live' ? `
+                        <button type="button" class="live-end-innings-btn" data-action="end-innings" title="End innings" aria-label="End innings">
+                            <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        `;
 
         const resultBannerHtml = m.result ? `
             <div class="live-result-banner">${escapeHtml(m.result)}</div>
@@ -598,6 +597,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
 
                 ${inplayHtml}
+                ${summaryFooterHtml}
             </div>
         `;
     }
@@ -620,7 +620,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function isInningsOver(t) {
         if (!t) return false;
         const wicketCap = match.isSuperOver ? 2 : (t.wicketLimit || (t.batting ? t.batting.length - 1 : 10));
-        return t.legalBalls >= match.overs * 6 || t.wickets >= wicketCap || !!t.endedEarly;
+        return t.legalBalls >= match.overs * 6
+            || (!match.isTemporary && t.wickets >= wicketCap)
+            || !!t.endedEarly;
     }
 
     function updateUndoBtn() {
@@ -714,11 +716,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function answerStrikePrompt(rotate) {
+        const current = match[match.currentInnings];
+        const action = {
+            type: 'confirmation',
+            answer: rotate ? 'no' : 'yes',
+            playerId: current && current.strikerId,
+        };
         closeStrikePrompt();
-        if (!rotate) return;
-        // Same path as the Rotate Strike button.
-        const rotateBtn = document.querySelector('[data-action="rotate-strike"]');
-        if (rotateBtn) rotateBtn.click();
+        saveStrikeAction(action);
     }
 
     function positionStrikePrompt() {
@@ -816,6 +821,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // cannot be picked as a batter or as a replacement bowler.
     function isSubstituteBusy(id, role) {
         const sid = String(id);
+        if (match.isTemporary && [setupPicks.striker, setupPicks.nonStriker, setupPicks.bowler]
+            .some((pickedId) => pickedId && String(pickedId) === sid)) return true;
         const bat = findRow(team.batting, sid);
         if (bat && bat.status === 'batting') return true;
         if ([team.strikerId, team.nonStrikerId].some((x) => x && String(x) === sid)) return true;
@@ -858,12 +865,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return idle;
     }
     function hasSubstituteBatters() {
-        return substitutionsEnabled && (substitutePlayers.length > 0 || substituteChoices('batting').length > 0);
+        return substitutionsEnabled && substitutePickerChoices('batting').length > 0;
     }
-    // Regular fielding-team players only; substitutes are picked via the substitute tile.
-    function fielderPool(keepId = null) {
-        return team.bowling.filter((p) => !p.isSubstitute
-            || (keepId && String(p.id) === String(keepId)));
+    function substitutePickerChoices(side, role = side, additionalChoices = []) {
+        const seen = new Set();
+        const availableSubstitutes = substitutionsEnabled
+            ? [...substitutePlayers, ...substituteChoices(side, role)]
+            : [];
+        return [
+            ...(match.isTemporary
+                ? availableSubstitutes.filter((player) => !isSubstituteBusy(player.id, role))
+                : availableSubstitutes),
+            ...additionalChoices,
+        ].filter((player) => !seen.has(String(player.id)) && seen.add(String(player.id)));
     }
     function usedOverBowlers(includeCurrent = false) {
         return team.bowling.filter((player) =>
@@ -893,8 +907,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const cardPickerGrid = document.getElementById('cardPickerGrid');
     const cardPickerTitle = document.getElementById('cardPickerTitle');
     let cardPickerSelectedId = null;
+    let cardPickerSelectedRunoutRuns = null;
     let cardPickerCallback = null;
-    let cardPickerRunout = null; // { outId, fielderId } while the combined Run Out form is open
     let cardPickerOptions = {};
     let cardPickerRepeatBowlerIds = new Set();
     const cardPickerModal = cardPickerOverlay.querySelector('.picker-modal');
@@ -908,18 +922,34 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
     }
 
+    function endAllOutPickerTile() {
+        return `
+            <button type="button" class="picker-end-innings" data-end-all-out aria-label="End innings and declare the team all out">
+                <span class="picker-end-innings-avatar"><i class="fa-solid fa-flag-checkered"></i></span>
+                <span class="picker-end-innings-label">End innings</span>
+            </button>
+        `;
+    }
+
     function openCardPicker(players, title, callback, options = {}) {
         cardPickerTitle.textContent = title;
         cardPickerSelectedId = null;
-        cardPickerRunout = null;
         cardPickerCallback = callback;
         cardPickerOptions = options;
         cardPickerRepeatBowlerIds = new Set((options.repeatBowlerIds || []).map(String));
 
+        cardPickerGrid.onclick = null;
         cardPickerGrid.classList.remove('runout-picker-grid');
         cardPickerModal.classList.remove('runout-picker-modal');
+        document.getElementById('confirmCardPicker').innerHTML = '<i class="fa-solid fa-check"></i><span>Select</span>';
         cardPickerGrid.classList.add('ig-picker-grid');
-        const hasSubstituteTile = (options.substituteSide && substitutionsEnabled) || (options.substituteOptions || []).length;
+        const hasSubstituteTile = options.substituteSide
+            ? substitutePickerChoices(
+                options.substituteSide,
+                options.substituteRole || options.substituteSide,
+                options.substituteOptions || []
+            ).length > 0
+            : (options.substituteOptions || []).length > 0;
         if (!players.length && !hasSubstituteTile) {
             cardPickerGrid.innerHTML = '<p class="picker-empty-message">No substitute players available.</p>';
             cardPickerOverlay.style.display = 'flex';
@@ -937,11 +967,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="ig-picker-name">${p.name}</span>
                     </div>
                 `).join('')}
-                ${pageIndex === pageCount - 1 && options.substituteSide && substitutionsEnabled
-                    ? substitutePickerTile()
-                    : (pageIndex === pageCount - 1 && options.substituteOptions && options.substituteOptions.length
-                        ? substitutePickerTile(substitutionsEnabled ? 'Substitutes / used bowlers' : 'Repeat bowler')
-                        : '')}
+                ${pageIndex === pageCount - 1 && hasSubstituteTile
+                    ? substitutePickerTile(options.substituteSide && substitutionsEnabled
+                        ? undefined
+                        : (substitutionsEnabled ? 'Substitutes / used bowlers' : 'Repeat bowler'))
+                    : ''}
+                ${pageIndex === pageCount - 1 && options.endAllOut ? endAllOutPickerTile() : ''}
             </div>
         `).join('');
 
@@ -977,14 +1008,9 @@ document.addEventListener('DOMContentLoaded', () => {
     async function openSubstitutePicker() {
         if (!cardPickerOptions.substituteSide && !cardPickerOptions.substituteOptions?.length) return;
         const parentCallback = cardPickerCallback;
-        const runoutSelection = cardPickerRunout ? { ...cardPickerRunout } : null;
         const { substituteSide = 'bowling', substituteOptions = [] } = cardPickerOptions;
         const substituteRole = cardPickerOptions.substituteRole || substituteSide;
-        const seen = new Set();
-        const choices = [
-            ...(substitutionsEnabled ? [...substitutePlayers, ...substituteChoices(substituteSide, substituteRole)] : []),
-            ...substituteOptions,
-        ].filter((player) => !seen.has(String(player.id)) && seen.add(String(player.id)));
+        const choices = substitutePickerChoices(substituteSide, substituteRole, substituteOptions);
         const repeatBowlerIds = choices.map((player) => String(player.id));
         const alreadyUsable = (id) => {
             const row = findRow(substituteSide === 'batting' ? team.batting : team.bowling, id);
@@ -992,8 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         openCardPicker(choices, 'Substitute Players / Used Bowlers', async (id, selection = {}) => {
             if (alreadyUsable(id)) {
-                if (runoutSelection) openRunoutPicker(parentCallback, { outId: runoutSelection.outId, fielderId: id });
-                else if (parentCallback) parentCallback(id, selection);
+                if (parentCallback) parentCallback(id, selection);
                 return;
             }
             if (!substitutionsEnabled) return;
@@ -1018,11 +1043,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateEditablePlayers();
                 await persistLocalState();
                 isSubmitting = false;
-                if (runoutSelection) {
-                    openRunoutPicker(parentCallback, { outId: runoutSelection.outId, fielderId: id });
-                } else if (parentCallback) {
-                    parentCallback(id, selection);
-                }
+                if (parentCallback) parentCallback(id, selection);
             } catch (err) {
                 window.alert(err.message || 'Could not add substitute player.');
             } finally {
@@ -1032,6 +1053,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     cardPickerGrid.addEventListener('click', (event) => {
+        if (event.target.closest('[data-end-all-out]')) {
+            if (!cardPickerOptions.endAllOut || !cardPickerCallback || isActionLocked()) return;
+            const callback = cardPickerCallback;
+            cardPickerCallback = null;
+            cardPickerOptions = {};
+            cardPickerOverlay.style.display = 'none';
+            newBatsmanId = null;
+            callback(null);
+            return;
+        }
         if (event.target.closest('[data-picker-add-substitute]')) openSubstitutePicker();
     });
 
@@ -1048,20 +1079,21 @@ cardPickerCloseBtn.addEventListener('click', () => {
 });
 
     document.getElementById('confirmCardPicker').addEventListener('click', () => {
-        if (cardPickerRunout) {
-            // Combined Run Out form: both answers are needed.
-            if (!cardPickerRunout.outId || !cardPickerRunout.fielderId) {
-                alert(cardPickerRunout.outId
-                    ? 'Please select who ran out the batter.'
-                    : 'Please select who got run out.');
+        if (cardPickerOptions.runoutForm) {
+            if (!cardPickerSelectedId || !Number.isInteger(cardPickerSelectedRunoutRuns)) {
+                alert('Select who got run out and how many runs were completed.');
                 return;
             }
-            const picked = cardPickerRunout;
-            cardPickerRunout = null;
+            const callback = cardPickerCallback;
+            const outId = cardPickerSelectedId;
+            const runs = cardPickerSelectedRunoutRuns;
             cardPickerOverlay.style.display = 'none';
-            const runoutCb = cardPickerCallback;
             cardPickerCallback = null;
-            if (runoutCb) runoutCb(picked.outId, picked.fielderId);
+            cardPickerOptions = {};
+            cardPickerGrid.onclick = null;
+            cardPickerGrid.classList.remove('runout-picker-grid');
+            cardPickerModal.classList.remove('runout-picker-modal');
+            if (callback) callback(outId, runs);
             return;
         }
         if (!cardPickerSelectedId) {
@@ -1082,7 +1114,6 @@ cardPickerCloseBtn.addEventListener('click', () => {
         out: 'Out',
         stumped: 'Stumped',
         noball: 'No Ball',
-        runoutRuns: 'Runs Completed',
     };
 
     // ---- Navigation stack ----------------------------------------------
@@ -1099,13 +1130,9 @@ cardPickerCloseBtn.addEventListener('click', () => {
     }
 
     let editingPendingNoBall = false;
-    let editingPendingRunoutRuns = false;
 
-    // Commits the previous pending entry right before a NEW input is staged.
     function commitBeforeStaging() {
         if (!pendingRunout && !pendingScoring) return true;
-        // Saving the old entry re-renders the pad and clears the picker
-        // answers (fielder, new batter...). Keep them for the new input.
         const kept = { outType, outPlayerId, fielderId, newBatsmanId, runoutRuns, isNoBallRunout, isWideStumping };
         if (!commitPendingScoring()) {
             navStack = ['main'];
@@ -1117,7 +1144,6 @@ cardPickerCloseBtn.addEventListener('click', () => {
         return true;
     }
 
-    // New batter already chosen for the pending entry must not be offered again.
     function pendingNewBatsmanId() {
         const id = pendingRunout ? pendingRunout.newBatsmanId
             : (pendingScoring && pendingScoring.body ? pendingScoring.body.newBatsmanId : null);
@@ -1126,7 +1152,6 @@ cardPickerCloseBtn.addEventListener('click', () => {
 
     function pushLevel(level) {
         editingPendingNoBall = false;
-        editingPendingRunoutRuns = false;
         navStack.push(level);
         renderScorePad();
     }
@@ -1161,41 +1186,33 @@ cardPickerCloseBtn.addEventListener('click', () => {
 function abortInput() {
     cardPickerOverlay.style.display = 'none';
     cardPickerCallback = null;
-    cardPickerRunout = null;
+    cardPickerGrid.onclick = null;
     navStack = ['main'];
     resetOutState();
     renderScorePad();
 }
-
-    function pickFielder(callback) {
-        openCardPicker(fielderPool(), 'Who Caught It?', (id) => {
-            fielderId = id;
-            callback();
-        }, { substituteSide: 'bowling', substituteRole: 'fielding' });
-    }
-
-    function pickStumper(callback) {
-        const pool = fielderPool().filter((p) => String(p.id) !== String(team.currentBowlerId));
-        openCardPicker(pool, 'Who Stumped It?', (id) => {
-            fielderId = id;
-            callback();
-        }, { substituteSide: 'bowling', substituteRole: 'fielding' });
-    }
 
     document.getElementById('liveScoreSummaryWrapper').addEventListener('click', async (event) => {
         if (!event.target.closest('[data-action="end-innings"]') || isActionLocked()) return;
         if (needsInternet('Ending the innings')) return;
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, (team.batting || []).length - 1));
         const allOut = (team.wickets || 0) >= wicketCap;
-        const prompt = allOut && hasSubstituteBatters()
-            ? 'Batting team is all out. OK declares the innings finished and switches innings; Cancel only if a substitute replacement is genuinely needed.'
-            : 'Declare this innings finished and switch to the second innings?';
-        if (!confirm(prompt)) return;
+        let reason = 'early';
+        if (match.isTemporary) {
+            reason = await askEndInningsReason();
+            if (!reason) return;
+        } else {
+            const prompt = allOut && hasSubstituteBatters()
+                ? 'Batting team is all out. OK declares the innings finished and switches innings; Cancel only if a substitute replacement is genuinely needed.'
+                : 'Declare this innings finished and switch to the second innings?';
+            if (!confirm(prompt)) return;
+        }
         try {
             flushBallQueue();
             await requestChain;
             const data = await postJson(`/turfs/live/${matchId}/end-innings`, {
                 innings: match.currentInnings,
+                reason,
             });
             handleMatchUpdate(data.match);
         } catch (err) {
@@ -1203,131 +1220,145 @@ function abortInput() {
         }
     });
 
-    // Rotate Strike icon (where Target used to be): swaps striker and
-    // non-striker right away, for when the strike was entered wrong.
-    document.getElementById('liveScoreSummaryWrapper').addEventListener('click', async (event) => {
-        const rotateButton = event.target.closest('[data-action="rotate-strike"]');
-        if (!rotateButton || isActionLocked()) return;
-        if (pendingRunout || pendingScoring) {
-            showScoreNotice('Confirm or discard the pending input before rotating the strike.');
-            return;
-        }
-        if (needsInternet('Rotating the strike')) return;
+    async function saveStrikeAction(strikeAction) {
+        if (isActionLocked()) return;
+        const isConfirmation = strikeAction.type === 'confirmation';
+        if (needsInternet(isConfirmation ? 'Confirming strike' : 'Rotating the strike')) return;
         const current = match[match.currentInnings];
         if (!current.strikerId || !current.nonStrikerId) {
-            showScoreNotice('Set both batters before rotating the strike.');
+            showScoreNotice('Set both batters before confirming or rotating the strike.');
             return;
         }
 
-        rotateButton.classList.add('is-clicked');
-        rotateButton.setAttribute('aria-pressed', 'true');
+        const shouldRotate = strikeAction.type === 'rotation' || strikeAction.answer === 'no';
+        const rotateButton = document.querySelector('[data-action="rotate-strike"]');
+        if (shouldRotate && rotateButton) {
+            rotateButton.classList.add('is-clicked');
+            rotateButton.setAttribute('aria-pressed', 'true');
+        }
         isSubmitting = true;
         const previousMatch = JSON.parse(JSON.stringify(match));
         try {
-            // Update the visible crease immediately instead of waiting for
-            // queued balls and the setup request to finish.
-            const optimisticMatch = JSON.parse(JSON.stringify(match));
-            const optimisticTeam = optimisticMatch[optimisticMatch.currentInnings];
-            [optimisticTeam.strikerId, optimisticTeam.nonStrikerId] =
-                [optimisticTeam.nonStrikerId, optimisticTeam.strikerId];
-            match = optimisticMatch;
-            window.MATCH = match;
-            team = match[match.currentInnings];
-            document.getElementById('liveScoreSummaryWrapper').innerHTML = renderLiveScoreSummary(match);
+            if (shouldRotate) {
+                const optimisticMatch = JSON.parse(JSON.stringify(match));
+                const optimisticTeam = optimisticMatch[optimisticMatch.currentInnings];
+                [optimisticTeam.strikerId, optimisticTeam.nonStrikerId] =
+                    [optimisticTeam.nonStrikerId, optimisticTeam.strikerId];
+                match = optimisticMatch;
+                window.MATCH = match;
+                team = match[match.currentInnings];
+                document.getElementById('liveScoreSummaryWrapper').innerHTML = renderLiveScoreSummary(match);
+            }
 
             flushBallQueue();
             await requestChain;
             const data = await postJson(`/turfs/live/${matchId}/setup`, {
                 innings: match.currentInnings,
-                strikerId: current.nonStrikerId,
-                nonStrikerId: current.strikerId,
+                strikerId: shouldRotate ? current.nonStrikerId : current.strikerId,
+                nonStrikerId: shouldRotate ? current.strikerId : current.nonStrikerId,
+                strikeAction,
             });
-            redoSnapshots = []; // the server clears redo after a setup change
+            redoSnapshots = [];
             handleMatchUpdate(data.match);
         } catch (err) {
-            console.error('rotate_strike_failed', err);
+            console.error(isConfirmation ? 'strike_confirmation_failed' : 'rotate_strike_failed', err);
             handleMatchUpdate(previousMatch);
         } finally {
             isSubmitting = false;
             updateUndoBtn();
-            window.setTimeout(() => {
-                const activeButton = document.querySelector('[data-action="rotate-strike"]');
-                if (activeButton) {
-                    activeButton.classList.remove('is-clicked');
-                    activeButton.setAttribute('aria-pressed', 'false');
-                }
-            }, 400);
+            if (shouldRotate) {
+                window.setTimeout(() => {
+                    const activeButton = document.querySelector('[data-action="rotate-strike"]');
+                    if (activeButton) {
+                        activeButton.classList.remove('is-clicked');
+                        activeButton.setAttribute('aria-pressed', 'false');
+                    }
+                }, 400);
+            }
+        }
+    }
+
+    // Rotate Strike icon: swaps striker and non-striker and records the action.
+    document.getElementById('liveScoreSummaryWrapper').addEventListener('click', (event) => {
+        if (event.target.closest('[data-action="rotate-strike"]')) {
+            saveStrikeAction({ type: 'rotation' });
         }
     });
 
-    // The two batters at the crease, as they will be once a pending
-    // dismissal (if any) has been saved.
     function runoutBatterPool() {
-        let crease = [team.strikerId, team.nonStrikerId];
-        if (pendingRunout && pendingRunout.newBatsmanId) {
-            crease = crease.map((id) => String(id) === String(pendingRunout.outPlayerId) ? pendingRunout.newBatsmanId : id);
-        } else if (pendingScoring && pendingScoring.body && pendingScoring.body.newBatsmanId) {
-            crease = crease.map((id) => String(id) === String(pendingScoring.body.outPlayerId) ? pendingScoring.body.newBatsmanId : id);
-        }
-                return crease.map((id) => findRow(team.batting, id)).filter(Boolean);
+        return [team.strikerId, team.nonStrikerId]
+            .map((id) => findRow(team.batting, id))
+            .filter(Boolean);
     }
 
-    // Run Out: ONE form with both questions. Top: who got run out (the two
-    // batters). Below it: who ran out the batter (whole fielding team).
-    function openRunoutPicker(callback, initialSelection = null) {
-        cardPickerOptions = { substituteSide: 'bowling', substituteRole: 'fielding' };
-        const pickerItem = (p, selectedId) => `
-            <div class="ig-picker-item${String(p.id) === selectedId ? ' ig-picker-selected' : ''}" data-id="${p.id}">
-                <div class="ig-picker-avatar-ring">
-                    <img src="${p.image}" alt="${p.name}" onerror="this.onerror=null;this.src='/images/placeholder-player.svg';">
-                    <span class="ig-picker-check"><i class="fa-solid fa-check"></i></span>
-                </div>
-                <span class="ig-picker-name">${p.name}</span>
-            </div>
-        `;
+    function openRunoutPicker(callback) {
         cardPickerTitle.textContent = 'Run Out';
         cardPickerSelectedId = null;
-        cardPickerRunout = {
-            outId: initialSelection ? String(initialSelection.outId) : null,
-            fielderId: initialSelection ? String(initialSelection.fielderId) : null,
-        };
+        cardPickerSelectedRunoutRuns = null;
         cardPickerCallback = callback;
-        const batters = initialSelection
-            ? [findRow(team.batting, team.strikerId), findRow(team.batting, team.nonStrikerId)].filter(Boolean)
-            : runoutBatterPool();
-
+        cardPickerOptions = { runoutForm: true };
+        cardPickerGrid.onclick = null;
         cardPickerGrid.classList.remove('ig-picker-grid');
         cardPickerGrid.classList.add('runout-picker-grid');
         cardPickerModal.classList.add('runout-picker-modal');
+        document.getElementById('confirmCardPicker').innerHTML = '<i class="fa-solid fa-check"></i><span>Save</span>';
         cardPickerGrid.innerHTML = `
-            <div class="runout-picker-section">
-                <div class="runout-picker-heading">Who Got Run Out?</div>
-                <div class="runout-picker-players runout-picker-players-batters" data-runout-section="out">
-                    ${batters.map((player) => pickerItem(player, cardPickerRunout.outId)).join('')}
-                </div>
+            <h3 class="runout-picker-heading">Who got run out?</h3>
+            <div class="runout-picker-players runout-picker-players-batters">
+                ${runoutBatterPool().map((player) => `
+                    <div class="ig-picker-item" data-runout-form-player data-id="${escapeHtml(player.id)}">
+                        <div class="ig-picker-avatar-ring">
+                            <img src="${escapeHtml(player.image || '/images/placeholder-player.svg')}" alt="${escapeHtml(player.name)}" onerror="this.onerror=null;this.src='/images/placeholder-player.svg';">
+                            <span class="ig-picker-check"><i class="fa-solid fa-check"></i></span>
+                        </div>
+                        <span class="ig-picker-name">${escapeHtml(player.name)}</span>
+                    </div>
+                `).join('')}
             </div>
             <div class="runout-picker-divider"></div>
-            <div class="runout-picker-section">
-                <div class="runout-picker-heading">Who Ran Out the Batter?</div>
-                <div class="runout-picker-players" data-runout-section="fielder">
-                    ${fielderPool(cardPickerRunout.fielderId).map((player) => pickerItem(player, cardPickerRunout.fielderId)).join('')}
-                    ${substitutionsEnabled ? substitutePickerTile() : ''}
-                </div>
+            <h3 class="runout-picker-heading">How many runs did they get?</h3>
+            <div class="runout-picker-runs">
+                ${[1, 2, 3, 4, 5, 6].map((runs) => `
+                    <button type="button" class="runout-picker-run" data-runout-form-runs="${runs}">${runs}</button>
+                `).join('')}
             </div>
         `;
-        cardPickerGrid.querySelectorAll('.runout-picker-players').forEach((section) => {
-            section.querySelectorAll('.ig-picker-item').forEach((item) => {
-                item.addEventListener('click', () => {
-                    section.querySelectorAll('.ig-picker-item').forEach((i) => i.classList.remove('ig-picker-selected'));
-                    item.classList.add('ig-picker-selected');
-                    if (!cardPickerRunout) return;
-                    if (section.dataset.runoutSection === 'out') cardPickerRunout.outId = item.dataset.id;
-                    else cardPickerRunout.fielderId = item.dataset.id;
-                });
-            });
-        });
+        cardPickerGrid.onclick = (event) => {
+            const player = event.target.closest('[data-runout-form-player]');
+            if (player) {
+                cardPickerGrid.querySelectorAll('[data-runout-form-player]').forEach((item) => item.classList.remove('ig-picker-selected'));
+                player.classList.add('ig-picker-selected');
+                cardPickerSelectedId = player.dataset.id;
+                return;
+            }
+            const runButton = event.target.closest('[data-runout-form-runs]');
+            if (runButton) {
+                cardPickerGrid.querySelectorAll('[data-runout-form-runs]').forEach((item) => item.classList.remove('runout-picker-run-selected'));
+                runButton.classList.add('runout-picker-run-selected');
+                cardPickerSelectedRunoutRuns = Number(runButton.dataset.runoutFormRuns);
+            }
+        };
         cardPickerOverlay.style.display = 'flex';
-        cardPickerModal.scrollTop = 0;
+    }
+
+    function submitRunoutSelection(outId, runs) {
+        outPlayerId = outId;
+        runoutRuns = runs;
+        fielderId = null;
+        const stagedRunout = {
+            fielderId,
+            outPlayerId,
+            runoutRuns,
+            isNoBall: isNoBallRunout,
+            newBatsmanId: null,
+        };
+        pickNewBatsman(() => {
+            stagedRunout.newBatsmanId = newBatsmanId;
+            resetOutState();
+            navStack = ['main'];
+            renderScorePad();
+            submitDirect(runoutBallBody(stagedRunout));
+        }, true);
     }
 
     function runoutBallBody(runout) {
@@ -1335,7 +1366,7 @@ function abortInput() {
             type: 'out',
             outType: 'runout',
             outPlayerId: runout.outPlayerId,
-            fielderId: runout.fielderId,
+            fielderId: null,
             newBatsmanId: runout.newBatsmanId || null,
             runoutRuns: runout.runoutRuns,
             isNoBall: runout.isNoBall,
@@ -1365,19 +1396,17 @@ function abortInput() {
             }
             return;
         }
-        const fielder = findRow(team.bowling, pendingRunout.fielderId);
         const batter = findRow(team.batting, pendingRunout.outPlayerId);
-        if (!fielder || !batter) {
+        if (!batter) {
             pendingRunoutCard.hidden = true;
             pendingRunoutCard.innerHTML = '';
             return;
         }
         const playerButton = `
-            <button type="button" class="pending-runout-player" data-edit-runout-players aria-label="Edit run-out batter and fielder">
+            <button type="button" class="pending-runout-player" data-edit-runout-players aria-label="Edit run-out batter">
                 <img src="${escapeHtml(batter.image || '/images/placeholder-player.svg')}" alt="${escapeHtml(batter.name)}" onerror="this.onerror=null;this.src='/images/placeholder-player.svg';">
                 <span class="pending-runout-player-summary">
                     <span>Out: ${escapeHtml(batter.name)}</span>
-                    <span>Fielder: ${escapeHtml(fielder.name)}</span>
                 </span>
             </button>
         `;
@@ -1431,18 +1460,6 @@ function abortInput() {
         }
 
         const { body } = pendingScoring;
-        const fielder = findRow(team.bowling, body.fielderId);
-        if (!fielder) {
-            pendingRunoutCard.hidden = true;
-            pendingRunoutCard.innerHTML = '';
-            return;
-        }
-        const playerButton = (role, player) => `
-            <button type="button" class="pending-runout-player" data-edit-pending-player="${role}">
-                <img src="${escapeHtml(player.image || '/images/placeholder-player.svg')}" alt="${escapeHtml(player.name)}" onerror="this.onerror=null;this.src='/images/placeholder-player.svg';">
-                <span>${escapeHtml(player.name)}</span>
-            </button>
-        `;
         const isStumpingOut = body.outType === 'stumping';
         const title = body.outType === 'catch' ? 'Caught' : (body.isWide ? 'Stumped + Wide' : 'Stumped');
         // Stumped: tapping the title switches between Stumped / Stumped + Wide.
@@ -1452,7 +1469,6 @@ function abortInput() {
         pendingRunoutCard.innerHTML = `
             <div class="pending-runout-details">
                 ${titleHtml}
-                ${playerButton('fielder', fielder)}
             </div>
             <div class="pending-runout-actions">
                 <button type="button" class="pending-runout-confirm" data-confirm-pending aria-label="Confirm ${title.toLowerCase()}">
@@ -1469,21 +1485,6 @@ function abortInput() {
     pendingRunoutCard.addEventListener('click', (event) => {
         const target = event.target.closest('button');
         if (!target) return;
-
-        if (target.hasAttribute('data-edit-pending-player')) {
-            if (!pendingScoring || pendingScoring.kind !== 'dismissal') return;
-            const role = target.dataset.editPendingPlayer;
-            const isStumping = pendingScoring.body.outType === 'stumping';
-                        if (role !== 'fielder') return;
-            const players = fielderPool().filter((player) => !isStumping || String(player.id) !== String(team.currentBowlerId));
-            openCardPicker(players, isStumping ? 'Who Stumped It?' : 'Who Caught It?', (id) => {
-                if (!pendingScoring) return;
-                pendingScoring.body.fielderId = id;
-                renderPendingRunout();
-                persistLocalState();
-            }, { substituteSide: 'bowling', substituteRole: 'fielding' });
-            return;
-        }
 
         if (target.hasAttribute('data-toggle-wide-stump')) {
             if (!pendingScoring || pendingScoring.kind !== 'dismissal'
@@ -1533,20 +1534,26 @@ function abortInput() {
         }
 
         if (target.hasAttribute('data-edit-runout-players')) {
-            openRunoutPicker((outId, fielderId) => {
+            openRunoutPicker((outId, runs) => {
                 if (!pendingRunout) return;
                 pendingRunout.outPlayerId = outId;
-                pendingRunout.fielderId = fielderId;
+                pendingRunout.fielderId = null;
+                pendingRunout.runoutRuns = runs;
                 renderPendingRunout();
                 persistLocalState();
-            }, { outId: pendingRunout.outPlayerId, fielderId: pendingRunout.fielderId });
+            });
             return;
         }
 
         if (target.hasAttribute('data-edit-runout-runs')) {
-            navStack = ['main', 'runoutRuns'];
-            editingPendingRunoutRuns = true;
-            renderScorePad();
+            openRunoutPicker((outId, runs) => {
+                if (!pendingRunout) return;
+                pendingRunout.outPlayerId = outId;
+                pendingRunout.fielderId = null;
+                pendingRunout.runoutRuns = runs;
+                renderPendingRunout();
+                persistLocalState();
+            });
             return;
         }
 
@@ -1582,19 +1589,21 @@ function abortInput() {
         const inningsEndingBall = isLegalBall && (team.legalBalls + 1) >= (match.overs * 6);
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, team.batting.length - 1));
         const wicketWouldAllOut = (team.wickets || 0) + 1 >= wicketCap;
-        return (eligible.length > 0 || hasSubstituteBatters()) && !inningsEndingBall && !wicketWouldAllOut;
+        return (eligible.length > 0 || hasSubstituteBatters())
+            && !inningsEndingBall
+            && (match.isTemporary || !wicketWouldAllOut);
     }
 
     function pickNewBatsman(callback, isLegalBall) {
         const wicketCap = match.isSuperOver ? 2 : (team.wicketLimit || Math.max(0, team.batting.length - 1));
         const wicketWouldAllOut = (team.wickets || 0) + 1 >= wicketCap;
-        if (wicketWouldAllOut && hasSubstituteBatters() && !window.confirm(
+        if (!match.isTemporary && wicketWouldAllOut && hasSubstituteBatters() && !window.confirm(
             'Batting team will be all out. OK finishes the innings and switches; Cancel to choose a genuine substitute replacement.'
         )) {
             openCardPicker([], 'Choose Substitute Replacement', (id) => {
                 newBatsmanId = id;
                 if (callback) callback();
-            }, { substituteSide: 'batting' });
+            }, { substituteSide: 'batting', endAllOut: true });
             return;
         }
         if (!newBatsmanRequired(isLegalBall)) {
@@ -1611,17 +1620,12 @@ function abortInput() {
         }, { substituteSide: 'batting' });
     }
 
-    // Run Out flow — shared by regular and no-ball run-outs. The fielder,
-    // dismissed batter, and completed runs are staged for review before submit.
+    // Run Out flow — shared by regular and no-ball run-outs.
     function startRunoutFlow(isNoBall) {
         resetOutState();
         outType = 'runout';
         isNoBallRunout = isNoBall;
-        openRunoutPicker((outId, fielder) => {
-            outPlayerId = outId;
-            fielderId = fielder;
-            pushLevel('runoutRuns');
-        });
+        openRunoutPicker(submitRunoutSelection);
     }
 
     function startMankadFlow() {
@@ -1655,7 +1659,7 @@ function abortInput() {
         } else if (outType === 'retired') {
             body = { type: 'retire', outPlayerId, newBatsmanId };
         } else if (outType === 'catch') {
-            body = { type: 'out', outType: 'catch', fielderId, newBatsmanId };
+            body = { type: 'out', outType: 'catch', outPlayerId, fielderId, newBatsmanId };
         } else if (outType === 'obstructing') {
             body = { type: 'out', outType: 'obstructing', outPlayerId, newBatsmanId };
         } else {
@@ -1664,6 +1668,7 @@ function abortInput() {
             body = {
                 type: 'out',
                 outType,
+                outPlayerId: outType === 'stumping' ? team.strikerId : undefined,
                 newBatsmanId,
                 fielderId: outType === 'stumping' ? fielderId : undefined,
                 isWide: outType === 'stumping' ? isWideStumping : undefined,
@@ -1742,10 +1747,6 @@ function abortInput() {
                 <button type="button" class="score-pad-btn" data-nb="four_run">No Ball +4</button>
                 <button type="button" class="score-pad-btn" data-nb="five">No Ball +5</button>
             `;
-        } else if (level === 'runoutRuns') {
-            scorePadGrid.innerHTML = [0, 1, 2, 3, 4, 5].map((n) => `
-                <button type="button" class="score-pad-btn" data-runoutruns="${n}">${n} run${n === 1 ? '' : 's'}</button>
-            `).join('');
         } else if (level === 'runout') {
             scorePadGrid.innerHTML = `
                 <button type="button" class="score-pad-btn" data-action="regularrunout">Run Out</button>
@@ -1810,51 +1811,16 @@ function abortInput() {
                     resetOutState();
                     outType = btn.dataset.dismissal;
                     isWideStumping = outType === 'stumping' && btn.dataset.wideStump === '1';
-                                        if (outType === 'catch') {
-                        // Striker is always the one out. After the fielder
-                        // is chosen, ask for the new batsman straight away.
-                        pickFielder(() => {
-                            pickNewBatsman(() => {
-                                if (!commitBeforeStaging()) return;
-                                pendingScoring = {
-                                    kind: 'dismissal',
-                                    body: {
-                                        type: 'out',
-                                        outType: 'catch',
-                                        outPlayerId: team.strikerId,
-                                        fielderId,
-                                        newBatsmanId,
-                                    },
-                                };
-                                navStack = ['main'];
-                                resetOutState();
-                                renderScorePad();
-                                persistLocalState();
-                            }, true);
-                        });
+                    if (outType === 'catch') {
+                        pickNewBatsman(() => {
+                            outPlayerId = team.strikerId;
+                            submitBall();
+                        }, true);
                     } else if (outType === 'stumping') {
-                        // Striker is always the one out. After the stumper
-                        // is chosen, ask for the new batsman straight away.
-                        pickStumper(() => {
-                            pickNewBatsman(() => {
-                                if (!commitBeforeStaging()) return;
-                                pendingScoring = {
-                                    kind: 'dismissal',
-                                    body: {
-                                        type: 'out',
-                                        outType: 'stumping',
-                                        outPlayerId: team.strikerId,
-                                        fielderId,
-                                        newBatsmanId,
-                                        isWide: isWideStumping,
-                                    },
-                                };
-                                navStack = ['main'];
-                                resetOutState();
-                                renderScorePad();
-                                persistLocalState();
-                            }, !isWideStumping);
-                        });
+                        pickNewBatsman(() => {
+                            outPlayerId = team.strikerId;
+                            submitBall();
+                        }, !isWideStumping);
                     } else if (outType === 'retired') {
                         // Retire never consumes a ball, so it can only end
                         // the innings via all-out, never via overs.
@@ -1892,13 +1858,11 @@ function abortInput() {
                     return;
                 }
 
-                // ---- stage no-ball details for review before submission ----
+                // ---- no-ball options submit as soon as selected ----
                 if (btn.dataset.nb) {
-                    if (!commitBeforeStaging()) return;
-                    pendingScoring = { kind: 'noball', body: noBallBody(btn.dataset.nb) };
                     navStack = ['main'];
                     renderScorePad();
-                    persistLocalState();
+                    submitDirect(noBallBody(btn.dataset.nb));
                     return;
                 }
 
@@ -1907,39 +1871,6 @@ function abortInput() {
                     return;
                 }
 
-                // ---- run-out runs-completed sub-screen ----
-                if (btn.dataset.runoutruns !== undefined) {
-                    runoutRuns = Number(btn.dataset.runoutruns);
-                    if (pendingRunout && editingPendingRunoutRuns) {
-                        editingPendingRunoutRuns = false;
-                        // Editing the runs of an already staged run out:
-                        // the new batsman was already chosen, don't ask again.
-                        pendingRunout.runoutRuns = runoutRuns;
-                        resetOutState();
-                        navStack = ['main'];
-                        renderScorePad();
-                        persistLocalState();
-                        return;
-                    }
-                    // New run out: right after the runs are entered, ask
-                    // for the new batsman (skipped if the innings is over).
-                    const stagedRunout = {
-                        fielderId,
-                        outPlayerId,
-                        runoutRuns,
-                        isNoBall: isNoBallRunout,
-                        newBatsmanId: null,
-                    };
-                    pickNewBatsman(() => {
-                        if (!commitBeforeStaging()) return;
-                        stagedRunout.newBatsmanId = newBatsmanId;
-                        pendingRunout = stagedRunout;
-                        resetOutState();
-                        navStack = ['main'];
-                        renderScorePad();
-                        persistLocalState();
-                    }, true);
-                }
             });
         });
     }
@@ -2092,6 +2023,29 @@ scorePadCloseBtn.addEventListener('click', () => {
         });
     }
 
+    function askEndInningsReason() {
+        return new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
+            const btn = 'padding:14px 10px;border-radius:12px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:15px;cursor:pointer;touch-action:manipulation;';
+            overlay.innerHTML = `
+                <div role="dialog" aria-modal="true" aria-labelledby="endInningsTitle" style="background:#161616;border-radius:16px;padding:16px;width:100%;max-width:340px;display:grid;gap:10px;">
+                    <div id="endInningsTitle" style="color:#fff;font-weight:600;text-align:center;">Why are you ending this innings?</div>
+                    <button type="button" data-end-reason="all_out" style="${btn}">Declare the team all out</button>
+                    <button type="button" data-end-reason="early" style="${btn}">End innings early</button>
+                    <button type="button" data-end-reason="cancel" style="${btn}">Cancel</button>
+                </div>`;
+            overlay.addEventListener('click', (event) => {
+                const reason = event.target.closest('[data-end-reason]')?.dataset.endReason
+                    || (event.target === overlay ? 'cancel' : null);
+                if (!reason) return;
+                overlay.remove();
+                resolve(reason === 'cancel' ? null : reason);
+            });
+            document.body.appendChild(overlay);
+        });
+    }
+
     document.getElementById('liveScoreSummaryWrapper').addEventListener('click', async (e) => {
         if (!e.target.closest('.live-bowler-col .live-player-line') || isActionLocked()) return;
         if (needsInternet('Changing the bowler')) return;
@@ -2104,6 +2058,8 @@ scorePadCloseBtn.addEventListener('click', () => {
         const pool = availableBowlers().filter((p) => String(p.id) !== String(team.currentBowlerId));
         const substituteOptions = usedOverBowlers();
         openCardPicker(pool, wrong ? 'Wrong Bowler: Pick Correct Bowler' : 'Change Bowler', async (id, selection = {}) => {
+            if (needsInternet('Changing the bowler') || isActionLocked()) return;
+            isSubmitting = true;
             try {
                 flushBallQueue();
                 await requestChain;
@@ -2124,6 +2080,9 @@ scorePadCloseBtn.addEventListener('click', () => {
                 handleMatchUpdate(data.match);
             } catch (err) {
                 console.error(err);
+            } finally {
+                isSubmitting = false;
+                updateUndoBtn();
             }
         }, {
             substituteSide: 'bowling',
@@ -2152,11 +2111,11 @@ scorePadCloseBtn.addEventListener('click', () => {
     }
 
     const scoreSetupOverlay = document.getElementById('scoreSetupOverlay');
-    const setupPicks = {};
     const setupChipIds = { striker: 'spStriker', nonStriker: 'spNonStriker', bowler: 'spBowler' };
     const setupTitles = { striker: 'Select Striker', nonStriker: 'Select Non-Striker', bowler: 'Select Bowler' };
 
     function setupPool(role) {
+        if (match.isTemporary) return [];
         const notOut = (p) => p.status !== 'out' && p.status !== 'retired';
         const availableBatters = team.batting.filter((p) =>
             notOut(p) && (p.status === 'batting' || (!p.isSubstitute && !p.inSubstitution)));
@@ -2324,6 +2283,12 @@ scorePadCloseBtn.addEventListener('click', () => {
         const pool = availableBowlers();
         const substituteOptions = usedOverBowlers(true);
         openCardPicker(pool, "Select Next Over's Bowler", async (id, selection = {}) => {
+            if (needsInternet('Choosing the next bowler')) {
+                promptNextBowler();
+                return;
+            }
+            if (isActionLocked()) return;
+            isSubmitting = true;
             try {
                 flushBallQueue();
                 await requestChain;
@@ -2344,11 +2309,12 @@ scorePadCloseBtn.addEventListener('click', () => {
                 }
                 maybeShowStrikePrompt();
             } catch (err) {
-                cancelBtn.style.display = '';
-                closeBtn.style.display = '';
-                bowlerPromptOpen = false;
-                heldBall = null;
                 console.error(err);
+                showScoreNotice('The next bowler was not confirmed. Check your connection and select again.');
+                promptNextBowler();
+            } finally {
+                isSubmitting = false;
+                updateUndoBtn();
             }
         }, {
             substituteSide: 'bowling',
