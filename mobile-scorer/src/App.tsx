@@ -174,7 +174,7 @@ function AppShell() {
           path="/tcl/matches/:matchId/score"
           element={<TclMatchPage scorerMode={true} />}
         />
-        <Route path="*" element={<Navigate to="/tcl" replace />} />
+        <Route path="*" element={<Navigate to="/players" replace />} />
       </Routes>
     </div>
   );

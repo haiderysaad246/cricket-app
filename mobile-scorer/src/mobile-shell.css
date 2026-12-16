@@ -615,3 +615,84 @@ body,
     margin-left: 0;
   }
 }
+
+.mobile-app .strike-prompt-blocker {
+  background: transparent;
+  inset: 0;
+  position: fixed;
+  z-index: 10000;
+}
+
+.mobile-app .live-score-card.can-change-bowler .live-bowler-col .live-player-line {
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mobile-app .live-score-card.can-change-bowler .live-bowler-col .live-player-line:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.mobile-app .picker-repeat-label {
+  display: block;
+  font-size: 0.7em;
+  opacity: 0.72;
+}
+
+.mobile-app .strike-prompt-spot {
+  border: 2px solid rgb(255, 193, 7);
+  border-radius: 12px;
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.78);
+  box-sizing: border-box;
+  pointer-events: none;
+  position: fixed;
+  z-index: 10001;
+}
+
+.mobile-app .strike-prompt-box {
+  background: var(--color-surface-2, #1c1c1c);
+  border: 1px solid rgb(255, 193, 7);
+  border-radius: 10px;
+  box-sizing: border-box;
+  color: var(--color-text, #fff);
+  font-size: 17px;
+  max-width: calc(100vw - 16px);
+  padding: 18px 16px;
+  position: fixed;
+  text-align: center;
+  width: 260px;
+  z-index: 10002;
+}
+
+.mobile-app .strike-prompt-text {
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.mobile-app .strike-prompt-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.mobile-app .strike-prompt-timer {
+  color: var(--color-text-soft, #aaa);
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.mobile-app .strike-prompt-btn {
+  background: transparent;
+  border: 1px solid rgb(255, 193, 7);
+  border-radius: 8px;
+  color: var(--color-text, #fff);
+  cursor: pointer;
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 12px 0;
+}
+
+.mobile-app .strike-prompt-btn.is-yes {
+  background: rgb(255, 193, 7);
+  color: #000;
+}

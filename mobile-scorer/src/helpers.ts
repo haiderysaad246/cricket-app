@@ -534,6 +534,13 @@ export function applyBall(
       newRow.status = "batting";
       newRow.inSubstitution = false;
       stampBattingOrder(newRow, team);
+    } else if (newRow && match.isTemporary && newRow.status === "out") {
+      newRow.status = "batting";
+      newRow.dismissalText = null;
+      newRow.inSubstitution = false;
+      newRow.outCount = (newRow.outCount || 0) + 1;
+      newRow.reentryEligible = false;
+      newRow.inningsCount = (newRow.inningsCount || 1) + 1;
     }
     autoSwitchInnings(match);
     maybeDeclareResult(match);
@@ -569,6 +576,13 @@ export function applyBall(
       newRow.status = "batting";
       newRow.inSubstitution = false;
       stampBattingOrder(newRow, team);
+    } else if (newRow && match.isTemporary && newRow.status === "out") {
+      newRow.status = "batting";
+      newRow.dismissalText = null;
+      newRow.inSubstitution = false;
+      newRow.outCount = (newRow.outCount || 0) + 1;
+      newRow.reentryEligible = false;
+      newRow.inningsCount = (newRow.inningsCount || 1) + 1;
     }
     legal = true;
     team.legalBalls += 1;
@@ -859,40 +873,110 @@ function playerName(team: MatchTeam, playerId: string | null): string {
   );
 }
 
-export function describeBall(team: MatchTeam, payload: Record<string, unknown>): string {
-  const striker = playerName(team, team.strikerId);
-  const bowler = playerName(team, team.currentBowlerId);
+export function describeBall(
+  team: MatchTeam,
+  payload: Record<string, unknown>,
+  recordedNames?: { striker?: string; nonStriker?: string; bowler?: string },
+): string {
+  const name = (id: unknown) =>
+    [...team.batting, ...team.bowling].find(
+      (player) => String(player.id) === String(id),
+    )?.name ?? "Unknown player";
+  const striker = recordedNames?.striker ?? name(team.strikerId);
+  const nonStriker = recordedNames?.nonStriker ?? name(team.nonStrikerId);
+  const bowler = recordedNames?.bowler ?? name(team.currentBowlerId);
+  const type = String(payload.type ?? "");
+  const ordinal = (number: number) => {
+    const last = number % 10;
+    const lastTwo = number % 100;
+    if (last === 1 && lastTwo !== 11) return `${number}st`;
+    if (last === 2 && lastTwo !== 12) return `${number}nd`;
+    if (last === 3 && lastTwo !== 13) return `${number}rd`;
+    return `${number}th`;
+  };
+  const runAttempt = (number: number) =>
+    number === 1 ? "a run" : `${ordinal(number)} run`;
+  const runningSentence = (runs: number, batter = striker) => {
+    if (runs === 1)
+      return `${batter} hits 1 run by running and gave strike to ${nonStriker}`;
+    if (runs % 2 === 0)
+      return `${batter} hits ${runs} runs by running and keep the strike`;
+    return `${batter} hits ${runs} runs by running and gave the strike to ${nonStriker}`;
+  };
+  const numberWord = (number: number) =>
+    ({ 1: "one", 2: "two", 3: "three", 4: "four", 5: "five" })[number] ??
+    String(number);
+  const noBallRunningSentence = (runs: number) => {
+    const amount = numberWord(runs);
+    if (runs % 2 === 0)
+      return `${striker} hits ${amount} runs and keep the strike`;
+    return `${striker} hits ${amount} run${runs === 1 ? "" : "s"} and gave strike to ${nonStriker}`;
+  };
 
-  if (payload.type === "out") {
-    const out = playerName(team, String(payload.outPlayerId ?? team.strikerId));
-    return `${out} out (${String(payload.outType ?? "wicket")})`;
+  if (type === "retire")
+    return `${name(payload.outPlayerId)} was retired out by the captain ${team.captainName || "captain"}`;
+  if (type === "mankad")
+    return `${nonStriker} was run out by ${bowler} (Mankad)`;
+  if (type === "wide") {
+    const runs = 1 + Math.max(0, Number(payload.wideRuns || 0));
+    return `${bowler} bowls a ${runs} wide${runs === 1 ? "" : "s"}`;
   }
-  if (payload.type === "wide")
-    return `Wide${Number(payload.wideRuns) ? ` + ${payload.wideRuns}` : ""}`;
-  if (payload.type === "noball")
-    return `No ball${Number(payload.noballRuns) ? ` + ${payload.noballRuns}` : ""}`;
-  if (payload.type === "runs_extra") return `${payload.runs} runs`;
-  if (payload.type === "retire") return `${striker} retired out`;
-
+  if (type === "noball") {
+    const runs = Math.max(0, Number(payload.noballRuns || 0));
+    if (payload.noballBoundary === "four")
+      return `${bowler} bowls a no ball and ${striker} hits a four`;
+    if (payload.noballBoundary === "six")
+      return `${bowler} bowls a no ball and ${striker} hits a six`;
+    if (runs === 0) return `${bowler} bowls a dot with no ball`;
+    return `${bowler} bowls a no ball and ${noBallRunningSentence(runs)}`;
+  }
+  if (type === "out") {
+    const out = name(payload.outPlayerId || team.strikerId);
+    const fielder = payload.fielderId ? name(payload.fielderId) : "the fielder";
+    const runs = Math.max(0, Number(payload.runoutRuns || 0));
+    if (payload.outType === "runout") {
+      const runningFor = `while they were running for ${runAttempt(
+        payload.isNoBall ? runs + 1 : Math.max(1, runs),
+      )}`;
+      return `${payload.isNoBall ? `${bowler} bowls a no ball and ` : ""}${out} was run out by ${fielder} ${runningFor}`;
+    }
+    if (payload.outType === "catch")
+      return `${out} hits a shot and caught by ${fielder} and ${bowler} got a wicket`;
+    if (payload.outType === "stumping") {
+      if (payload.isWide)
+        return `${bowler} bowls a wide and ${fielder} stumped him and ${bowler} got a wicket with wide`;
+      return `${out} got stumped by ${fielder} and ${bowler} got a wicket`;
+    }
+    if (payload.outType === "bowled") return `${out} bowled by ${bowler}`;
+    if (payload.outType === "hitwicket")
+      return `${out} was given out for hit wicket`;
+    if (payload.outType === "obstructing")
+      return `${out} was given out for obstructing the field`;
+    return `${out} was given out`;
+  }
+  if (type === "runs_extra")
+    return runningSentence(Number(payload.runs || 0));
   const runs: Record<string, number> = {
     dot: 0,
     one: 1,
-    one_nr: 1,
     two: 2,
     three: 3,
-    four: 4,
     five: 5,
-    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
   };
-  if (payload.type === "mankad") return `${playerName(team, team.nonStrikerId)} run out`;
-  const type = String(payload.type ?? "");
+  if (type === "four") return `${striker} hits four to ${bowler}`;
+  if (type === "six") return `${striker} hits six to ${bowler}`;
+  if (type === "one_nr") return `${striker} hits one D to ${bowler}`;
   if (Object.prototype.hasOwnProperty.call(runs, type)) {
     const count = runs[type];
     return count === 0
-      ? `${bowler} to ${striker}: dot ball`
-      : `${striker}: ${count} run${count === 1 ? "" : "s"}`;
+      ? `${bowler} bowled a dot ball to ${striker}`
+      : runningSentence(count);
   }
-  return `${striker}: ${String(payload.type ?? "scored")}`;
+  return `${striker}: ${String(type || "unknown").replace(/_/g, " ")}`;
 }
 
 export function overText(team: MatchTeam): string {

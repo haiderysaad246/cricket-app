@@ -1,4 +1,10 @@
-import type { Match, Player, Team, Tournament } from "./domain";
+import type {
+  ArchivedPlayerTournamentStats,
+  Match,
+  Player,
+  Team,
+  Tournament,
+} from "./domain";
 import { computeMVP, computeSessionMVP, getMatchMVPs } from "./mvp";
 
 export interface PointsRow {
@@ -523,6 +529,7 @@ export interface PlayerProfileStats {
       dots: number;
       fours: number;
       sixes: number;
+      timesOut: number;
       highest: number;
       highestBalls: number;
       average: number;
@@ -550,6 +557,7 @@ export function computePlayerProfileStats(
   playerId: string,
   allMatches: Match[],
   tournaments: Tournament[],
+  player?: Player,
 ): PlayerProfileStats {
   let runs = 0;
   let matches = 0;
@@ -571,42 +579,72 @@ export function computePlayerProfileStats(
   let ballsBowled = 0;
   let runsConceded = 0;
   let bowlDots = 0;
+  const archived: Record<string, ArchivedPlayerTournamentStats> =
+    player?.archivedTurfStats ?? {};
   let matchMvpCount = 0;
+  let turfMvpCount = 0;
+  for (const summary of Object.values(archived)) {
+    matchMvpCount += summary.matchMvpCount;
+    turfMvpCount += summary.turfMvpCount;
+    runs += summary.batting.runs;
+    matches += summary.batting.matches;
+    batInnings += summary.batting.innings;
+    ballsFaced += summary.batting.ballsFaced;
+    batDots += summary.batting.dots;
+    fours += summary.batting.fours;
+    sixes += summary.batting.sixes;
+    timesOut += summary.batting.timesOut;
+    if (
+      summary.batting.highest > highest ||
+      (summary.batting.highest === highest &&
+        highest > 0 &&
+        summary.batting.highestBalls < highestBalls)
+    ) {
+      highest = summary.batting.highest;
+      highestBalls = summary.batting.highestBalls;
+    }
+    wickets += summary.bowling.wickets;
+    maidens += summary.bowling.maidens;
+    hatTricks += summary.bowling.hatTricks;
+    bowlInnings += summary.bowling.innings;
+    noBalls += summary.bowling.noBalls;
+    wideRuns += summary.bowling.wideRuns;
+    ballsBowled += summary.bowling.ballsBowled;
+    runsConceded += summary.bowling.runsConceded;
+    bowlDots += summary.bowling.dots;
+  }
 
   const pid = String(playerId);
 
   for (const match of allMatches) {
-    if (match.status !== "completed" || match.isTemporary) continue;
+    if (match.status !== "completed") continue;
+    if (match.tournamentId && archived[match.tournamentId]) continue;
 
-    let playedInMatch = false;
     for (const key of ["team1", "team2"] as const) {
       const team = match[key];
       const bat = (team.batting || []).find((b) => String(b.id) === pid);
-      if (bat) {
-        playedInMatch = true;
-        if (bat.status !== "yet_to_bat") {
-          batInnings += 1;
-          runs += bat.runs || 0;
-          ballsFaced += bat.balls || 0;
-          batDots += bat.dots || 0;
-          fours += bat.fours || 0;
-          sixes += bat.sixes || 0;
-          if (bat.status === "out") timesOut += 1;
-          if (
-            (bat.runs || 0) > highest ||
-            ((bat.runs || 0) === highest &&
-              highest > 0 &&
-              (bat.balls || 0) < (highestBalls || Infinity))
-          ) {
-            highest = bat.runs || 0;
-            highestBalls = bat.balls || 0;
-          }
+      if (bat && bat.status !== "yet_to_bat") {
+        matches += 1;
+        batInnings += bat.inningsCount || 1;
+        runs += bat.runs || 0;
+        ballsFaced += bat.balls || 0;
+        batDots += bat.dots || 0;
+        fours += bat.fours || 0;
+        sixes += bat.sixes || 0;
+        timesOut += (bat.status === "out" ? 1 : 0) + (bat.outCount || 0);
+        if (
+          (bat.runs || 0) > highest ||
+          ((bat.runs || 0) === highest &&
+            highest > 0 &&
+            (bat.balls || 0) < (highestBalls || Infinity))
+        ) {
+          highest = bat.runs || 0;
+          highestBalls = bat.balls || 0;
         }
       }
 
       const bowl = (team.bowling || []).find((b) => String(b.id) === pid);
       if (bowl && ((bowl.balls || 0) > 0 || (bowl.runs || 0) > 0 || (bowl.wickets || 0) > 0)) {
-        playedInMatch = true;
         bowlInnings += 1;
         wickets += bowl.wickets || 0;
         maidens += bowl.maidens || 0;
@@ -619,8 +657,6 @@ export function computePlayerProfileStats(
       }
     }
 
-    if (playedInMatch) matches += 1;
-
     try {
       const potms = getMatchMVPs(match);
       if (potms.some((p) => String(p.id) === pid)) matchMvpCount += 1;
@@ -629,8 +665,8 @@ export function computePlayerProfileStats(
     }
   }
 
-  let turfMvpCount = 0;
   for (const t of tournaments) {
+    if (archived[t._id]) continue;
     if (t.turfMvpAwarded && Array.isArray(t.turfMvpWinners)) {
       if (t.turfMvpWinners.includes(pid)) turfMvpCount += 1;
     }
@@ -667,6 +703,7 @@ export function computePlayerProfileStats(
         dots: batDots,
         fours,
         sixes,
+        timesOut,
         highest,
         highestBalls,
         average: batAvg,
@@ -695,13 +732,35 @@ export function computePlayerRanks(
   players: Player[],
   matches: Match[],
 ): Map<string, number> {
-  const session = computeSessionMVP(matches.filter((m) => !m.isTemporary));
+  const session = computeSessionMVP(matches);
+  const totals = new Map(
+    session.map((row) => [
+      row.id,
+      { totalPts: row.totalPts, matchMvpCount: row.matchMvpCount },
+    ]),
+  );
+  for (const player of players) {
+    for (const summary of Object.values(player.archivedTurfStats ?? {})) {
+      const current = totals.get(player._id) ?? {
+        totalPts: 0,
+        matchMvpCount: 0,
+      };
+      current.totalPts += summary.mvpPoints;
+      current.matchMvpCount += summary.matchMvpCount;
+      totals.set(player._id, current);
+    }
+  }
+  const ranked = [...totals.entries()].sort(
+    (a, b) =>
+      b[1].totalPts - a[1].totalPts ||
+      b[1].matchMvpCount - a[1].matchMvpCount,
+  );
   const ranks = new Map<string, number>();
   const playerIds = new Set(players.map((p) => p._id));
   let rank = 1;
-  for (const row of session) {
-    if (playerIds.has(row.id) && row.totalPts > 0) {
-      ranks.set(row.id, rank++);
+  for (const [id, row] of ranked) {
+    if (playerIds.has(id) && row.totalPts > 0) {
+      ranks.set(id, rank++);
     }
   }
   return ranks;

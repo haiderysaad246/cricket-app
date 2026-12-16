@@ -1,5 +1,34 @@
 export type DocumentBucket = "players" | "teams" | "tournaments" | "matches";
 
+export interface ArchivedPlayerTournamentStats {
+  matchMvpCount: number;
+  turfMvpCount: number;
+  mvpPoints: number;
+  batting: {
+    runs: number;
+    matches: number;
+    innings: number;
+    ballsFaced: number;
+    dots: number;
+    fours: number;
+    sixes: number;
+    timesOut: number;
+    highest: number;
+    highestBalls: number;
+  };
+  bowling: {
+    wickets: number;
+    maidens: number;
+    hatTricks: number;
+    innings: number;
+    noBalls: number;
+    wideRuns: number;
+    ballsBowled: number;
+    runsConceded: number;
+    dots: number;
+  };
+}
+
 export interface Player {
   _id: string;
   name: string;
@@ -7,6 +36,7 @@ export interface Player {
   handed: "Right Handed" | "Left Handed";
   image?: string | null;
   image2?: string | null;
+  archivedTurfStats?: Record<string, ArchivedPlayerTournamentStats>;
   createdAt: string;
 }
 
@@ -116,10 +146,23 @@ export interface MatchTeam {
 }
 
 export interface BallEvent {
+  kind?: string;
+  source?: string;
+  role?: string;
+  askedPlayer?: string | null;
+  answer?: "yes" | "no" | null;
+  strikeRotated?: boolean;
+  previousStriker?: string;
+  previousNonStriker?: string;
+  previousBatter?: string;
+  previousBowler?: string;
+  batter?: string;
+  strikerId?: string | null;
+  nonStrikerId?: string | null;
   eventId: string;
   innings: "team1" | "team2";
   over: number;
-  ball: number;
+  ball: number | null;
   legal: boolean;
   delivery: boolean;
   sentence: string;

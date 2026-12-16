@@ -16,7 +16,7 @@ export default function ProfilePage() {
   const stats = useMemo(
     () =>
       player
-        ? computePlayerProfileStats(player._id, matches, tournaments)
+        ? computePlayerProfileStats(player._id, matches, tournaments, player)
         : null,
     [player, matches, tournaments],
   );

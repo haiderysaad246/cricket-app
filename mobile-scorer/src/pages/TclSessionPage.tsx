@@ -1,7 +1,14 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { useAppData } from "../DataContext";
-import type { BallEvent, Match } from "../domain";
+import {
+  type ArchivedPlayerTournamentStats,
+  type Match,
+  type BallEvent,
+} from "../domain";
 import {
   PLACEHOLDER_IMAGE,
   createMatch,
@@ -9,10 +16,12 @@ import {
   resolveImage,
 } from "../helpers";
 import { computeSessionMVP } from "../mvp";
+import { createTournamentArchive } from "../tournamentArchive";
 import {
   SESSION_STAT_DEFS,
   type SessionStatKind,
   aggregateSessionPlayers,
+  computePlayerProfileStats,
   fmtStatNum,
 } from "../stats";
 
@@ -66,7 +75,11 @@ export default function TclSessionPage() {
     });
   }, [matches, id]);
 
-  const liveMatch = tournamentMatches.find((m) => m.status === "live");
+  const visibleMatches = useMemo(
+    () => tournamentMatches.filter((m) => m.stage !== "superover"),
+    [tournamentMatches],
+  );
+  const liveMatch = visibleMatches.find((m) => m.status === "live");
 
   const [activeStatTab, setActiveStatTab] = useState<SessionStatKind>("matches");
 
@@ -106,6 +119,7 @@ export default function TclSessionPage() {
   // Confirm Delete & Turf MVP Modal State
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showTurfMvpConfirm, setShowTurfMvpConfirm] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Fielding Attribution Modal State
   const [showFieldingModal, setShowFieldingModal] = useState(false);
@@ -171,8 +185,8 @@ export default function TclSessionPage() {
   }, [players, teams, tournamentMatches]);
 
   const aggregatedStats = useMemo(
-    () => aggregateSessionPlayers(tournamentMatches, players),
-    [tournamentMatches, players],
+    () => aggregateSessionPlayers(visibleMatches, players),
+    [visibleMatches, players],
   );
 
   if (!tournament) {
@@ -260,6 +274,14 @@ export default function TclSessionPage() {
 
   const handleCreateTempMatch = async (e: FormEvent) => {
     e.preventDefault();
+    const knownPlayerIds = new Set(players.map((player) => player._id));
+    const rosteredPlayerIds = new Set(
+      teams.flatMap((team) => team.players).filter((id) => knownPlayerIds.has(id)),
+    );
+    if (rosteredPlayerIds.size < 3) {
+      alert("A temporary match needs at least three players assigned to teams.");
+      return;
+    }
     const newMatch = createTemporaryMatch(tournament, tempBattingFirst);
     try {
       await save("matches", newMatch);
@@ -276,12 +298,42 @@ export default function TclSessionPage() {
 
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault();
-    const numOvers = parseInt(settingsOvers, 10);
-    if (isNaN(numOvers) || numOvers < 1) {
-      alert("Overs must be at least 1.");
+    const numOvers = Number(settingsOvers);
+    if (!Number.isInteger(numOvers) || numOvers < 1) {
+      alert("Overs per innings must be a positive whole number.");
       return;
     }
-    const numFixtures = settingsFixtures ? parseInt(settingsFixtures, 10) : null;
+    const numFixtures = settingsFixtures.trim()
+      ? Number(settingsFixtures)
+      : null;
+    if (
+      numFixtures !== null &&
+      (!Number.isInteger(numFixtures) || numFixtures < 1)
+    ) {
+      alert("Total fixtures must be blank or a positive whole number.");
+      return;
+    }
+    const protectedFixtureCount = tournamentMatches.filter((match) => {
+      if (match.stage !== "fixture" || match.isTemporary) return false;
+      const hasActivity = Boolean(
+        match.ballEvents?.length ||
+          match.team1.strikerId ||
+          match.team2.strikerId ||
+          match.team1.legalBalls ||
+          match.team2.legalBalls ||
+          match.team1.totalRuns ||
+          match.team2.totalRuns ||
+          match.team1.wickets ||
+          match.team2.wickets,
+      );
+      return match.status === "completed" || hasActivity;
+    }).length;
+    if (numFixtures !== null && numFixtures < protectedFixtureCount) {
+      alert(
+        "Total fixtures cannot be lower than the number of completed or in-progress matches.",
+      );
+      return;
+    }
     const updatedTournament = {
       ...tournament,
       overs: numOvers,
@@ -324,7 +376,89 @@ export default function TclSessionPage() {
   };
 
   const handleDeleteTournament = async () => {
+    const hasStartedMatch = tournamentMatches.some((match) => {
+      if (match.status !== "live") return false;
+      const hasActivity = Boolean(
+        match.ballEvents?.length ||
+          match.team1.strikerId ||
+          match.team2.strikerId ||
+          match.team1.legalBalls ||
+          match.team2.legalBalls ||
+          match.team1.totalRuns ||
+          match.team2.totalRuns ||
+          match.team1.wickets ||
+          match.team2.wickets,
+      );
+      return hasActivity;
+    });
+    if (hasStartedMatch) {
+      alert(
+        "This tournament cannot be deleted while a match has recorded scoring activity.",
+      );
+      return;
+    }
     try {
+      const completedMatches = tournamentMatches.filter(
+        (match) => match.status === "completed",
+      );
+      const tournamentMvpRows = new Map(
+        computeSessionMVP(completedMatches).map((row) => [row.id, row]),
+      );
+      for (const player of players) {
+        if (player.archivedTurfStats?.[tournament._id]) continue;
+        const stats = computePlayerProfileStats(
+          player._id,
+          completedMatches,
+          [],
+        );
+        const archivedStats: ArchivedPlayerTournamentStats = {
+          matchMvpCount: stats.matchMvpCount,
+          mvpPoints: tournamentMvpRows.get(player._id)?.totalPts ?? 0,
+          turfMvpCount: tournament.turfMvpAwarded &&
+            tournament.turfMvpWinners?.includes(player._id)
+            ? 1
+            : 0,
+          batting: {
+            runs: stats.turfStats.batting.runs,
+            matches: stats.turfStats.batting.matches,
+            innings: stats.turfStats.batting.innings,
+            ballsFaced: stats.turfStats.batting.ballsFaced,
+            dots: stats.turfStats.batting.dots,
+            fours: stats.turfStats.batting.fours,
+            sixes: stats.turfStats.batting.sixes,
+            timesOut: stats.turfStats.batting.timesOut,
+            highest: stats.turfStats.batting.highest,
+            highestBalls: stats.turfStats.batting.highestBalls,
+          },
+          bowling: {
+            wickets: stats.turfStats.bowling.wickets,
+            maidens: stats.turfStats.bowling.maidens,
+            hatTricks: stats.turfStats.bowling.hatTricks,
+            innings: stats.turfStats.bowling.innings,
+            noBalls: stats.turfStats.bowling.noBalls,
+            wideRuns: stats.turfStats.bowling.wideRuns,
+            ballsBowled: stats.turfStats.bowling.ballsBowled,
+            runsConceded: stats.turfStats.bowling.runsConceded,
+            dots: stats.turfStats.bowling.dots,
+          },
+        };
+        if (
+          stats.turfStats.batting.matches === 0 &&
+          stats.turfStats.bowling.innings === 0 &&
+          stats.matchMvpCount === 0 &&
+          archivedStats.mvpPoints === 0 &&
+          archivedStats.turfMvpCount === 0
+        ) {
+          continue;
+        }
+        await save("players", {
+          ...player,
+          archivedTurfStats: {
+            ...player.archivedTurfStats,
+            [tournament._id]: archivedStats,
+          },
+        });
+      }
       for (const m of tournamentMatches) {
         await remove("matches", m._id);
       }
@@ -339,9 +473,14 @@ export default function TclSessionPage() {
 
   const handleAwardTurfMvp = async () => {
     if (tournament.turfMvpAwarded) return;
-    const ranked = computeSessionMVP(
-      tournamentMatches.filter((m) => !m.isTemporary),
-    );
+    if (
+      tournamentMatches.length === 0 ||
+      tournamentMatches.some((match) => match.status !== "completed")
+    ) {
+      alert("Finish every match in this tournament before awarding Turf MVP.");
+      return;
+    }
+    const ranked = computeSessionMVP(tournamentMatches);
     const eligible = ranked.filter((p) => p.matchMvpCount > 0);
     const pool = eligible.length ? eligible : ranked;
     const winners =
@@ -359,6 +498,59 @@ export default function TclSessionPage() {
       setShowTurfMvpConfirm(false);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to award Turf MVP.");
+    }
+  };
+
+  const handleExportTournament = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const archive = createTournamentArchive(
+        tournament,
+        players,
+        teams,
+        tournamentMatches,
+      );
+      const json = JSON.stringify(archive, null, 2);
+      const archiveBlob = new Blob([json], { type: "application/json" });
+      if (archiveBlob.size > 100 * 1024 * 1024) {
+        throw new Error("The archive exceeds the PWA's 100 MB import limit.");
+      }
+      const slug = tournament.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const fileName = `cricket-tournament-${slug || tournament._id}.json`;
+
+      if (Capacitor.isNativePlatform()) {
+        const file = await Filesystem.writeFile({
+          path: fileName,
+          data: json,
+          directory: Directory.Cache,
+          encoding: Encoding.UTF8,
+        });
+        await Share.share({
+          title: `${tournament.name} archive`,
+          text: "Tournament archive JSON",
+          url: file.uri,
+          dialogTitle: "Save or share tournament archive",
+        });
+      } else {
+        const url = URL.createObjectURL(archiveBlob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
+    } catch (error: unknown) {
+      alert(
+        error instanceof Error
+          ? `Could not export tournament archive: ${error.message}`
+          : "Could not export tournament archive.",
+      );
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -547,6 +739,17 @@ export default function TclSessionPage() {
                   : "Award Turf MVP"}
               </span>
             </button>
+            <button
+              type="button"
+              className="toolbar-btn"
+              disabled={isExporting}
+              onClick={handleExportTournament}
+            >
+              <i className="fa-solid fa-file-export" />
+              <span>
+                {isExporting ? "Preparing archive..." : "Export tournament archive"}
+              </span>
+            </button>
           </details>
 
           <Link
@@ -690,13 +893,13 @@ export default function TclSessionPage() {
       ) : (
         /* Matches Grid */
         <div id="turfMatchesPanel">
-          {tournamentMatches.length === 0 ? (
+          {visibleMatches.length === 0 ? (
             <p className="no-players">
               No matches scheduled yet in this tournament.
             </p>
           ) : (
             <div className="tcl-match-grid">
-              {tournamentMatches.map((m) => {
+              {visibleMatches.map((m) => {
                 const started = Boolean(
                   m.team1.strikerId ||
                     m.team2.strikerId ||

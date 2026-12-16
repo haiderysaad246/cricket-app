@@ -16,6 +16,8 @@ export default function LiveScoreSummary({
   onRotateStrike,
   onEndInnings,
   onEditWicketLimit,
+  onChangeBatters,
+  onChangeBowler,
   onSwitchChainMatch,
 }: {
   match: Match;
@@ -26,6 +28,8 @@ export default function LiveScoreSummary({
   onRotateStrike: () => void;
   onEndInnings: () => void;
   onEditWicketLimit?: () => void;
+  onChangeBatters?: () => void;
+  onChangeBowler?: () => void;
   onSwitchChainMatch?: (matchId: string) => void;
 }) {
   const leftKey = match.currentInnings;
@@ -81,7 +85,9 @@ export default function LiveScoreSummary({
   };
 
   return (
-    <div className="live-score-card">
+    <div
+      className={`live-score-card${onChangeBatters ? " can-edit-players" : ""}${onChangeBowler ? " can-change-bowler" : ""}`}
+    >
       {match.result && <div className="live-result-banner">{match.result}</div>}
 
       <div className="live-score-row">
@@ -166,7 +172,24 @@ export default function LiveScoreSummary({
       {(liveBowler || liveStriker || liveNonStriker) && (
         <>
           <div className="live-inplay-grid">
-            <div className="live-batters-col">
+            <div
+              className="live-batters-col"
+              role={onChangeBatters ? "button" : undefined}
+              tabIndex={onChangeBatters ? 0 : undefined}
+              aria-label={onChangeBatters ? "Change batters" : undefined}
+              title={onChangeBatters ? "Tap to change batters" : undefined}
+              onClick={onChangeBatters}
+              onKeyDown={(event) => {
+                if (
+                  !onChangeBatters ||
+                  (event.key !== "Enter" && event.key !== " ")
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                onChangeBatters();
+              }}
+            >
               <div className="live-inplay-heading">Batters</div>
               {activeBatters.map((batter) => {
                 const isOnStrike =
@@ -196,7 +219,24 @@ export default function LiveScoreSummary({
             <div className="live-bowler-col">
               <div className="live-inplay-heading">Bowler</div>
               {liveBowler && (
-                <div className="live-player-line">
+                <div
+                  className="live-player-line"
+                  role={onChangeBowler ? "button" : undefined}
+                  tabIndex={onChangeBowler ? 0 : undefined}
+                  aria-label={onChangeBowler ? "Change bowler" : undefined}
+                  title={onChangeBowler ? "Tap to change bowler" : undefined}
+                  onClick={onChangeBowler}
+                  onKeyDown={(event) => {
+                    if (
+                      !onChangeBowler ||
+                      (event.key !== "Enter" && event.key !== " ")
+                    ) {
+                      return;
+                    }
+                    event.preventDefault();
+                    onChangeBowler();
+                  }}
+                >
                   <span className="live-player-name">{liveBowler.name}</span>
                   <span className="live-player-stat">
                     {liveBowler.runs || 0}/{liveBowler.wickets || 0}
